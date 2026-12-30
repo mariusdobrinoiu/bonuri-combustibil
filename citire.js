@@ -23,6 +23,7 @@ function parseBon(text, azi) {
     return { v, l: /^\s*(?:[L1I|!\]\[]|LT|LITR[A-Z]*)(?![A-WYZ0-9])/.test(dupa), L: /^\s*(?:L|LT|LITR[A-Z]*)(?![A-WYZ0-9])/.test(dupa) };
   });
   const N = L.map(s => FARA.test(s) ? [] : numere(s));
+  out.perechi = L.flatMap(s => [...s.matchAll(/(?<![\d.,])(\d{1,3}[.,]\d{2,4})\s*[L1I|!\]\[]?\s*[X*×%]\s*(\d{1,2}[.,]\d{2,3})(?!\d)/g)].map(m => [m[1].replace(',', '.'), m[2].replace(',', '.')]));
   let bun = null;
   for (let i = 0; i < L.length; i++) {
     const jos = [...N[i].map(n => [n, 0]), ...(N[i + 1] || []).map(n => [n, 2])];
@@ -93,16 +94,44 @@ function parseBon(text, azi) {
   return out;
 }
 
+/* Litri x pret trebuie sa dea o valoare de pe bon. Daca nu da, incearca cifrele care se confunda la citire (9 cu 8, 0, 3...)
+   si intoarce varianta cu cele mai putine inlocuiri; daca doua variante sunt la fel de bune, nu alege. */
+const CONFUZ = { 0: '8963', 1: '74', 2: '7', 3: '895', 4: '1', 5: '6398', 6: '580', 7: '12', 8: '03695', 9: '0835' };
+function corecteazaLitri(perechi, valori) {
+  const cost = (a, b) => { if (a.length !== b.length) return 99; let c = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { if (!CONFUZ[a[i]]?.includes(b[i])) return 99; c++ } return c };
+  const g = new Map;
+  for (const [q, pr] of perechi) {
+    const [qi, qz] = q.split('.'), k = 10 ** qz.length, lung = qi.length + qz.length, P = new Set([pr]);
+    for (let i = 0; i < pr.length; i++) for (const c of CONFUZ[pr[i]] || '') P.add(pr.slice(0, i) + c + pr.slice(i + 1));
+    for (const p of P) { if (+p < 3 || +p > 20) continue;
+      for (const v of valori) for (let n = Math.ceil((v - .0051) / +p * k); n <= (v + .0051) / +p * k; n++) {
+        const s = String(n).padStart(lung, '0'), c = cost(qi + qz, s) + cost(pr.replace('.', ''), p.replace('.', '')); if (c > 4) continue;
+        const l = n / k, x = g.get(l) || { l, v, c, nr: 0 }; x.c = Math.min(x.c, c); x.nr++; g.set(l, x) } }
+  }
+  const o = [...g.values()].sort((a, b) => a.c - b.c || b.nr - a.nr);
+  return o.length && !(o[1] && o[1].c === o[0].c && o[1].nr === o[0].nr) ? o[0] : null;
+}
+
 /* Pune cap la cap mai multe citiri ale aceluiasi bon: valorile confirmate si data votata castiga. */
 function combina(texte, azi) {
   const p = texte.map(t => parseBon(t, azi)), u = texte.length > 1 ? parseBon(texte.join('\n'), azi) : p[0], tot = [...p, u];
-  const calc = p.filter(x => x.calculat), l = tot.find(x => x.proba) || calc.find((x, i) => calc.some((y, j) => j !== i && y.lit === x.lit)) || p.find(x => x.lit != null && !x.calculat), out = { lit: l?.lit ?? null, proba: !!l?.proba || p.filter(x => !x.calculat && x.lit != null && x.lit === l?.lit).length > 1, calculat: !!l?.calculat };
+  const calc = p.filter(x => x.calculat), l = tot.find(x => x.proba) || calc.find((x, i) => calc.some((y, j) => j !== i && y.lit === x.lit)) || p.find(x => x.lit != null && !x.calculat), out = { lit: l?.lit ?? null, proba: !!l?.proba, calculat: !!l?.calculat };
   const voturi = (lista) => { const m = new Map; for (const [v, s] of lista) m.set(v, (m.get(v) || 0) + s); return [...m].sort((a, b) => b[1] - a[1]) };
   /* Totalul apare de mai multe ori pe bon (valoare, subtotal, total, card): o cifra citita gresit pierde la vot.
      Nu poate fi mai mic decat valoarea carburantului, decat daca bonul are o reducere. */
   const deCate = v => p.reduce((s, x) => s + x.bani.filter(b => b === v).length, 0), min = tot.find(x => x.val)?.val ?? 0, red = /REDUCER|DISCOUNT/i.test(texte.join(' '));
   const cand = p.flatMap(x => [[x.lei, 1], [x.val, .1], ...x.alte.map(v => [v, .5])]).filter(([v]) => v != null && v > 0 && (red || v >= min - .05));
   out.lei = voturi(cand.concat([...new Set(cand.map(x => x[0]))].map(v => [v, deCate(v) * .5])))[0]?.[0] ?? (min || null);
+  // totalul difera de valoarea carburantului printr-o singura cifra usor de confundat si apare mai rar: e aceeasi suma
+  if (min && out.lei != null && out.lei !== min && deCate(min) >= deCate(out.lei)) {
+    const a = out.lei.toFixed(2), b = min.toFixed(2), dif = [...a].map((x, i) => [x, b[i]]).filter(([x, y]) => x !== y);
+    if (a.length === b.length && dif.length === 1 && CONFUZ[dif[0][0]]?.includes(dif[0][1])) out.lei = min;
+  }
+  if (!out.proba) {
+    const nr = new Map; for (const v of p.flatMap(x => x.bani)) if (v >= 10) nr.set(v, (nr.get(v) || 0) + 1);
+    const c = corecteazaLitri(p.flatMap(x => x.perechi), [...nr].filter(([, n]) => n > 1).map(([v]) => v));
+    if (c) { out.lit = c.l; out.proba = true; out.calculat = false; out.corectat = c.c > 0 }
+  }
   out.leiSigur = out.lei != null && deCate(out.lei) > 1;
   out.st = voturi(p.filter(x => x.st).map(x => [x.st, 1]))[0]?.[0] ?? null;
   const z = voturi(p.flatMap(x => x.zile.map(q => [q.v, q.scor])));

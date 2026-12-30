@@ -63,7 +63,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:500;padding:0 0 6px}
 summary{min-height:44px;display:flex;align-items:center;color:var(--soft);cursor:pointer}pre{margin:0;overflow-x:auto;font-size:13px}
 #toast{position:fixed;left:16px;right:16px;bottom:88px;margin:auto;max-width:440px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;text-align:center;z-index:9}
 </style></head><body>
-<header><p>Bonuri combustibil · versiunea 8</p>
+<header><p>Bonuri combustibil · versiunea 9</p>
 <nav><button id="prev" aria-label="Luna anterioară">‹</button><h1 id="month"></h1><button id="next" aria-label="Luna următoare">›</button></nav>
 <div class="sum"><div><b id="lei">0,00</b><span>lei</span></div><div><b id="lit">0,00</b><span>litri</span></div><div><b id="cnt">0</b><span>bonuri</span></div></div></header>
 <main><p id="note" role="status">Se încarcă bonurile…</p><div id="list"></div>
@@ -186,14 +186,14 @@ async function readBon(all){const c=cur;$('read').disabled=true;say($('emsg'),'S
   try{const im=c.ocr||await blobOf(c),pr=p=>{if(cur===c)say($('emsg'),'Se citește bonul… '+Math.round(p*100)+'%')};const T=[];let v;
     const pz=async b=>{const u=URL.createObjectURL(b);try{const i=await loadImg(u),k=canvas(i.naturalWidth,i.naturalHeight);k.getContext('2d').drawImage(i,0,0);return k}finally{URL.revokeObjectURL(u)}};
     const alta=c.ocr2||im;
-    for(const[img,prag,mod]of[[im,140,'6'],[alta,70,'6'],[alta,110,'6'],[im,0,'4']]){ /* reincearca doar cat timp ceva lipseste sau nu e confirmat */
-      const k=await pz(img),r=prag?refaRanduri(k,prag):k;if(cur!==c)return;if(!r)continue;
+    for(const[img,prag,mod,sc]of[[im,140,'6',.75],[alta,70,'6',1],[alta,110,'6',1.35],[im,0,'4',1]]){ /* reincearca doar cat timp ceva lipseste sau nu e confirmat */
+      const k=await pz(img);let r=prag?refaRanduri(k,prag):k;if(r&&sc!==1){const z=canvas(r.width*sc,r.height*sc),x=z.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(r,0,0,z.width,z.height);r=z}if(cur!==c)return;if(!r)continue;
       T.push(await citesteText(r,pr,mod));if(cur!==c)return;v=combina(T,today());if(v.date&&!v.veche&&!v.dubiu&&v.dataSigura&&v.leiSigur&&v.proba)break}
     const t=T.join('\n\n— altă citire —\n');
     $('raw').textContent=t;$('rawbox').hidden=false;
     const ro=n=>n==null?'':String(n).replace('.',','),miss=[];
     for(const[i,x,n]of[['fdate',v.date,'data'],['flei',ro(v.lei),'totalul'],['flit',ro(v.lit),'litrii'],['fst',v.st,'benzinăria']]){if(touched.has(i))continue;if(x)$(i).value=x;else{miss.push(n);if(i==='fdate'&&c.fresh)$(i).value=''}}
-    say($('emsg'),miss.length===4?'Bonul nu s-a putut citi. Completează manual sau fă o poză mai apropiată.':'Citit de pe bon. Verifică valorile înainte să salvezi.'+(v.veche&&!touched.has('fdate')?' Data pare veche, verifică anul.':'')+(v.dubiu&&!v.veche&&!touched.has('fdate')?' Data nu e sigură.':'')+(v.lit!=null&&!v.proba&&!v.calculat&&!touched.has('flit')?' Litrii nu au putut fi confirmați.':'')+(v.calculat&&!touched.has('flit')?' Litrii sunt calculați din preț și valoare.':'')+(miss.length?' Nu am găsit: '+miss.join(', ')+'.':''),miss.length>0)}
+    say($('emsg'),miss.length===4?'Bonul nu s-a putut citi. Completează manual sau fă o poză mai apropiată.':'Citit de pe bon. Verifică valorile înainte să salvezi.'+(v.veche&&!touched.has('fdate')?' Data pare veche, verifică anul.':'')+(v.dubiu&&!v.veche&&!touched.has('fdate')?' Data nu e sigură.':'')+(v.lit!=null&&!v.proba&&!v.calculat&&!touched.has('flit')?' Litrii nu au putut fi confirmați.':'')+(v.corectat&&!touched.has('flit')?' Litrii au fost corectați prin calcul.':'')+(v.calculat&&!touched.has('flit')?' Litrii sunt calculați din preț și valoare.':'')+(miss.length?' Nu am găsit: '+miss.join(', ')+'.':''),miss.length>0)}
   catch{if(cur===c)say($('emsg'),'Citirea nu a pornit. Prima dată ai nevoie de internet. Apasă din nou sau completează manual.',true)}
   if(cur===c)$('read').disabled=false}
 $('read').onclick=()=>readBon(true);

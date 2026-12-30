@@ -22,12 +22,14 @@ function refaRanduri(c, prag) {
     for (const l of lant) {
       const u = l[l.length - 1], gol = b.x0 - u.x1; if (gol < -H * .4 || gol > H * 2.6) continue;
       const k = l[Math.max(0, l.length - 6)], m = l.length > 2 ? Math.max(-.15, Math.min(.15, (u.y - k.y) / (u.x - k.x || 1))) : 0;
-      const dy = Math.abs(b.y - u.y - m * (b.x - u.x)), hh = Math.max(b.h, u.h) / Math.min(b.h, u.h);
+      const mx = m * (b.x - u.x), dy = Math.min(Math.abs(b.y - u.y - mx), Math.abs(b.y0 - u.y0 - mx), Math.abs(b.y1 - u.y1 - mx)), hh = Math.max(b.h, u.h) / Math.min(b.h, u.h);
       if (dy > H * .42 || hh > 1.55) continue;
       const q = dy * 2 + Math.max(0, gol) * .3; if (q < bd) { bd = q; best = l }
     }
     if (best) best.push(b); else lant.push([b]);
   }
+  // o virgula lipita de cifra coboara centrul literei: se masoara de la varful ei
+  for (const l of lant) { const hs = l.map(b => b.h).sort((a, b) => a - b), hm = hs[(hs.length - 1) >> 1]; for (const b of l) if (b.h > hm * 1.12) b.y = b.y0 + hm / 2 }
   // dreapta fiecarui lant: y = a + m*x
   const fit = l => { const n = l.length, X = l.reduce((s, b) => s + b.x, 0) / n, Y = l.reduce((s, b) => s + b.y, 0) / n; let p = 0, q = 0; for (const b of l) { p += (b.x - X) * (b.y - Y); q += (b.x - X) ** 2 } return { X, Y, m: n > 3 && q ? p / q : null } };
   let L = lant.map(l => ({ l, ...fit(l), x0: l[0].x0, x1: Math.max(...l.map(b => b.x1)), h: l.map(b => b.h).sort((a, b) => a - b)[l.length >> 1] })).filter(o => o.l.length > 1 || o.h > H * .8);

@@ -35,6 +35,12 @@ r = combina(['LUKOIL\n40,00 L X 7,50\nMOTORINA 300,00\nREDUCERE -10,00\nTOTAL 29
 for (const [d, id, e, dub] of [['DATA: 1712-2026 IRA', '#1 2 25121710203000010002', '2026-12-17', false], ['DATA: 1#+3#26', '12025121710203000010002', '2026-12-17', true], ['DATA: 17-12-2026', '', '2026-12-17', false]]) {
   r = combina([rp('35.3504 L X 8.99= 317.80 A', d, id)], '2026-12-30'); assert.deepStrictEqual([d, r.date, r.dubiu], [d, e, dub]) }
 assert.strictEqual(combina([rp('35.3504 L X 8.99= 317.80 A', '', '111111111120251220102030' + '00010002')], '2026-01-05').date, '2025-12-20');
+r = combina([1, 2].map(() => 'OMV\n40,00 L X 7,50\nMOTORINA 300,00\nTOTAL 300,08\nCARD 3#0,00'), '2026-12-30'); assert.strictEqual(r.lei, 300);
+r = combina(['OMV\n40,00 L X 7,50\nMOTORINA 300,00\nCAFEA 8,00\nSUBTOTAL 308,00\nTOTAL 308,00\nCARD 308,00'], '2026-12-30'); assert.strictEqual(r.lei, 308);
+// fontul OMV: 9 se citeste 0, 8 sau 3 (cifre inventate: 49,1906 x 7,95 = 391,07)
+for (const q of ['40,1806 L X 7,85', '49,1006 L X 7,95', '48, 1806 L X 7,85', '49,1906 L X 7,96']) {
+  r = combina([`S.C. OMV PETROM MARKETING S.R.L.\nOMV 5 TEST\n* 2 OMV MAXXMOTION 95\n${q}   391,07 A\nTOTAL: 391,07\nCARTE CREDIT 391,07\n2026.12.11 08:10:20`], '2026-12-30');
+  assert.deepStrictEqual([q, r.lit, r.lei, r.proba, r.corectat, r.st, r.date], [q, 49.1906, 391.07, true, true, 'OMV', '2026-12-11']) }
 r = combina([rp('5.3504 L X 8.99= 317.80', '', ''), rp('35.3504 L X 8.99= 317.80', '17-12-2026 10:20', '')], '2026-12-30');
 assert.deepStrictEqual([r.lit, r.proba, r.date], [35.3504, true, '2026-12-17']);
 console.log('toate testele au trecut');
