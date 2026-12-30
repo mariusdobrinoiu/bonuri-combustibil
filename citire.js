@@ -3,7 +3,7 @@ const BRANDURI = [[/ROMPETROL/, 'Rompetrol'], [/LUK[O0][I1L][L1I]?/, 'Lukoil'], 
 
 function parseBon(text, azi) {
   const L = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split('\n')
-    .map(s => s.replace(/(\d)\s*([.,])\s*(?=\d)/g, '$1$2').replace(/(\d)[O](?=[\d.,])/g, '$10').replace(/([.,]\d*)O/g, '$10').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    .map(s => s.replace(/(\d)(?=ORA)/g, '$1 ').replace(/(\d)\s*([.,])\s*(?=\d)/g, '$1$2').replace(/(\d)[O](?=[\d.,])/g, '$10').replace(/([.,]\d*)O/g, '$10').replace(/\s+/g, ' ').trim()).filter(Boolean);
   const val = s => +s.replace(',', '.');
   const bani = s => [...s.matchAll(/(?<![\d.,])(\d{1,3}(?:[.,]\d{3})*|\d+)[.,](\d{2})(?![\d.,])/g)].map(m => +(m[1].replace(/[.,]/g, '') + '.' + m[2]));
   const out = { date: null, lei: null, lit: null, st: null };
@@ -54,12 +54,20 @@ function parseBon(text, azi) {
   if (out.lei != null && !(out.lei > 0)) out.lei = null;
 
   const lim = new Date(azi + 'T12:00'), veche = new Date(lim); veche.setFullYear(veche.getFullYear() - 3);
-  const zile = [];
-  for (const s of L) for (const m of s.matchAll(/(?<!\d)(?:(\d{1,2})[-./ ](\d{1,2})[-./ ](20\d\d|\d\d)|(20\d\d)[-./](\d{1,2})[-./](\d{1,2}))(?!\d)/g)) {
-    const [d, l, a] = m[1] ? [+m[1], +m[2], +m[3]] : [+m[6], +m[5], +m[4]], an = a < 100 ? 2000 + a : a, t = new Date(an, l - 1, d, 12);
-    if (t.getMonth() === l - 1 && t.getDate() === d && t <= lim && t >= veche) zile.push({ p: /DATA/.test(s) ? 0 : 1, v: `${an}-${String(l).padStart(2, '0')}-${String(d).padStart(2, '0')}` });
-  }
-  zile.sort((a, b) => a.p - b.p); if (zile.length) out.date = zile[0].v;
+  // data e de obicei jos, langa ora; literele confundate cu cifre se corecteaza doar in grupuri care arata a data
+  const zile = [], cif = t => +t.replace(/[OQD]/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2');
+  const ora = /(?<!\d)[0-2]?\d\s?[:;]\s?[0-5]\d(?!\d)|\bORA\b/, C = '[\\dOQDIL|!SBZ]';
+  const reData = new RegExp(`(?<![A-Z\\d.,])(?:(${C}{1,2})\\s?[-./ ]\\s?(${C}{1,2})\\s?[-./ ]\\s?(2${C}{3}|2\\d)|(2${C}{3})\\s?[-./]\\s?(${C}{1,2})\\s?[-./]\\s?(${C}{1,2}))(?!\\d|[.,]\\d)`, 'g');
+  L.forEach((s, i) => {
+    for (const m of s.replace(/DATA(?=[\d:])/g, 'DATA ').matchAll(reData)) {
+      if ((m[0].match(/\d/g) || []).length < 4) continue;
+      const [d, l, a] = (m[1] ? [m[1], m[2], m[3]] : [m[6], m[5], m[4]]).map(cif), an = a < 100 ? 2000 + a : a, t = new Date(an, l - 1, d, 12);
+      if (t.getMonth() !== l - 1 || t.getDate() !== d || t > lim || t < veche) continue;
+      const scor = 2 * i / L.length + (/\bDATA\b/.test(s) ? 2 : 0) + (ora.test(s) ? 2 : ora.test(L[i + 1] || '') || ora.test(L[i - 1] || '') ? 1 : 0) - (/VALABIL|EXPIR|AUTORIZ|PROMO/.test(s) ? 5 : 0);
+      zile.push({ scor, v: `${an}-${String(l).padStart(2, '0')}-${String(d).padStart(2, '0')}` });
+    }
+  });
+  zile.sort((a, b) => b.scor - a.scor); if (zile.length) out.date = zile[0].v;
 
   const tot = L.join('\n');
   for (const [re, n] of BRANDURI) if (re.test(tot)) { out.st = n; break }

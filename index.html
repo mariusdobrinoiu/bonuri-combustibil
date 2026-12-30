@@ -200,7 +200,7 @@ async function readBon(all){const c=cur;$('read').disabled=true;say($('emsg'),'S
       v={date:v.date||w.date,lei:v.lei??w.lei,st:v.st||w.st,lit:lit?.lit??null,calculat:lit?.calculat};t+='\n\n— a doua citire —\n'+t2}
     $('raw').textContent=t;$('rawbox').hidden=false;
     const ro=n=>n==null?'':String(n).replace('.',','),miss=[];
-    for(const[i,x,n]of[['fdate',v.date,'data'],['flei',ro(v.lei),'totalul'],['flit',ro(v.lit),'litrii'],['fst',v.st,'benzinăria']]){if(touched.has(i))continue;if(x)$(i).value=x;else miss.push(n)}
+    for(const[i,x,n]of[['fdate',v.date,'data'],['flei',ro(v.lei),'totalul'],['flit',ro(v.lit),'litrii'],['fst',v.st,'benzinăria']]){if(touched.has(i))continue;if(x)$(i).value=x;else{miss.push(n);if(i==='fdate'&&c.fresh)$(i).value=''}}
     say($('emsg'),miss.length===4?'Bonul nu s-a putut citi. Completează manual sau fă o poză mai apropiată.':'Citit de pe bon. Verifică valorile înainte să salvezi.'+(v.calculat&&!touched.has('flit')?' Litrii sunt calculați din preț și valoare.':'')+(miss.length?' Nu am găsit: '+miss.join(', ')+'.':''),miss.length>0)}
   catch{if(cur===c)say($('emsg'),'Citirea nu a pornit. Prima dată ai nevoie de internet. Apasă din nou sau completează manual.',true)}
   if(cur===c)$('read').disabled=false}

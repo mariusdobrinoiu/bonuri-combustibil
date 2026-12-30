@@ -12,4 +12,10 @@ let r = parseBon(bon('4#,## L X 7,49'), '2026-12-30'); assert.deepStrictEqual([r
 r = parseBon('LUKOIL\n7,50 L X 7,50\nMOTORINA 56,25\nTOTAL 56,25', '2026-12-30'); assert.strictEqual(r.lit, 7.5);
 r = parseBon('ROMPETROL\n38,41 l x 7,259\nEFIX 95\n278,82 B\nAPA PLATA 0,5L\n2,000 BUC X 5,50\n11,00 B\nTOTAL 289,82', '2026-12-30'); assert.deepStrictEqual([r.lit, r.lei], [38.41, 289.82]);
 r = parseBon('MAGAZIN SRL\nAPA PLATA 0,5L\n2,000 BUC X 5,50\n11,00\nTOTAL 11,00', '2026-12-30'); assert.strictEqual(r.lit, null);
+const data = [
+  ['12-12-2026 14:22', '2026-12-12'], ['DATA:12.12.2026ORA:14:22', '2026-12-12'], ['DATA 12/12/26', '2026-12-12'], ['12 - 12 - 2026  14:22:31', '2026-12-12'],
+  ['I2-l2-2O26 14:22', '2026-12-12'], ['2026-12-12\n14:22', '2026-12-12'], ['BF 0123 Z 0456', null], ['31-02-2026 10:00', null],
+];
+for (const [q, e] of data) { const t = 'PETROM\n45,23 L X 7,49\nMOTORINA 338,77\nTOTAL 338,77\nCARD 338,77\n' + q; assert.deepStrictEqual([q, parseBon(t, '2026-12-30').date], [q, e]) }
+assert.strictEqual(parseBon('PETROM\nPROMOTIE DIN 01.11.2026\nTOTAL 338,77\nCARD 338,77\n12-12-2026 14:22', '2026-12-30').date, '2026-12-12');
 console.log('toate testele au trecut');
