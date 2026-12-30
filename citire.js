@@ -11,16 +11,16 @@ function parseBon(text, azi) {
   /* Litrii stau deasupra valorii: "45,23 l x 7,49", iar sub ei 338,77. "l" se citeste des 1, I, | sau !,
      asa ca proba sigura e litri x pret = o valoare de pe bon. Pretul carburantului: 3-20 lei/l. */
   const FARA = /TVA|T\.V\.A|TOTAL|CARD|NUMERAR|REST|DATA|\bORA\b|C\.?I\.?F|COD FISCAL|PUNCTE|\bBUC/;
-  const pretOk = v => v >= 3 && v <= 20, rot = v => Math.round(v * 1000) / 1000;
+  const pretOk = v => v >= 3 && v <= 20, rot = v => Math.round(v * 10000) / 10000;
   const valori = [...new Set(L.flatMap(bani))].filter(v => v >= 10);
-  const numere = s => [...s.matchAll(/(?<![\d.,])(\d{1,3})[.,](\d{1,4})(?![\d.,])|(?<![\d.,])(\d{4,6})(?![\d.,])/g)].map(m => {
+  const numere = s => [...s.matchAll(/(?<![\d.,])(\d{1,3})[.,](\d{1,5})(?![\d.,])|(?<![\d.,])(\d{3,7})(?![\d.,])/g)].map(m => {
     const dupa = s.slice(m.index + m[0].length), v = [];
-    if (m[3]) v.push([+m[3] / 100, 1], [+m[3] / 1000, 1]); // virgula pierduta
+    if (m[3]) for (const t of /1$/.test(m[3]) ? [m[3], m[3].slice(0, -1)] : [m[3]]) v.push([+t / 100, 1], [+t / 1000, 1], [+t / 10000, 1]); // virgula pierduta
     else {
       v.push([+(m[1] + '.' + m[2]), 0]);
       if (m[2].length > 2 && /[1]$/.test(m[2])) v.push([+(m[1] + '.' + m[2].slice(0, -1)), 1]); // "l" lipit, citit 1
     }
-    return { v, l: /^\s*(?:[L1I|!\]\[]|LT|LITR[A-Z]*)(?![A-Z0-9])/.test(dupa), L: /^\s*(?:L|LT|LITR[A-Z]*)(?![A-Z0-9])/.test(dupa) };
+    return { v, l: /^\s*(?:[L1I|!\]\[]|LT|LITR[A-Z]*)(?![A-WYZ0-9])/.test(dupa), L: /^\s*(?:L|LT|LITR[A-Z]*)(?![A-WYZ0-9])/.test(dupa) };
   });
   const N = L.map(s => FARA.test(s) ? [] : numere(s));
   let bun = null;
@@ -29,7 +29,7 @@ function parseBon(text, azi) {
     for (const q of N[i]) for (const [r, dist] of jos) if (r !== q) for (const [a, x] of q.v) for (const [b, y] of r.v) {
       if (!pretOk(b) || a < 1 || a > 999) continue;
       const c = valori.find(v => Math.abs(v - a * b) <= .02 + a * .0006); if (c == null) continue;
-      const scor = (q.L ? 4 : q.l ? 3 : 0) - (r.L ? 3 : 0) - dist - x - y + (a > b ? .5 : 0) - (Math.abs(c - a * b) > .0051 ? 2 : 0) + (c * 2 >= Math.max(...valori) ? 2 : 0);
+      const scor = (q.L ? 4 : q.l ? 3 : 0) - (r.L ? 3 : 0) - dist - (x && !q.l ? -1 : x) - y + (a > b ? .5 : 0) - (Math.abs(c - a * b) > .0051 ? 2 : 0) + (c * 2 >= Math.max(...valori) ? 2 : 0);
       if (!bun || scor > bun.scor || scor === bun.scor && c > bun.c) bun = { scor, a, b, c };
     }
   }
@@ -37,7 +37,7 @@ function parseBon(text, azi) {
   if (out.lit == null) for (const strict of [true, false]) { // fara proba: numarul marcat cu L
     for (let i = 0; i < L.length && out.lit == null; i++) for (const n of N[i]) {
       const a = n.v[0][0]; if (n.v[0][1] || !(strict ? n.L : n.l) || a < 2 || a > 999 || valori.includes(a) && /\bLEI/.test(L[i])) continue;
-      if (strict || /[X*×%]/.test(L[i])) { out.lit = rot(a); break }
+      if (strict || /[X*×%]/.test(L[i])) { out.lit = rot(/\.\d{4}1$/.test(String(a)) ? Math.floor(a * 1e4) / 1e4 : a); break }
     }
   }
   if (out.lit == null) for (let i = 0; i < L.length; i++) { // cantitatea e stearsa, dar pretul si valoarea se vad
@@ -63,11 +63,11 @@ function parseBon(text, azi) {
       if ((m[0].match(/\d/g) || []).length < 4) continue;
       const [d, l, a] = (m[1] ? [m[1], m[2], m[3]] : [m[6], m[5], m[4]]).map(cif), an = a < 100 ? 2000 + a : a, t = new Date(an, l - 1, d, 12);
       if (t.getMonth() !== l - 1 || t.getDate() !== d || t > lim || t < veche) continue;
-      const scor = 2 * i / L.length + (/\bDATA\b/.test(s) ? 2 : 0) + (ora.test(s) ? 2 : ora.test(L[i + 1] || '') || ora.test(L[i - 1] || '') ? 1 : 0) - (/VALABIL|EXPIR|AUTORIZ|PROMO/.test(s) ? 5 : 0);
+      const scor = 2 * i / L.length + (/\bDATA\b/.test(s) ? 2 : 0) + (ora.test(s) ? 2 : ora.test(L[i + 1] || '') || ora.test(L[i - 1] || '') ? 1 : 0) - (lim - t > 150 * 864e5 ? 3 : 0) - (/VALABIL|EXPIR|AUTORIZ|PROMO/.test(s) ? 5 : 0);
       zile.push({ scor, v: `${an}-${String(l).padStart(2, '0')}-${String(d).padStart(2, '0')}` });
     }
   });
-  zile.sort((a, b) => b.scor - a.scor); if (zile.length) out.date = zile[0].v;
+  zile.sort((a, b) => b.scor - a.scor); if (zile.length) { out.date = zile[0].v; out.veche = lim - new Date(out.date + 'T12:00') > 150 * 864e5 }
 
   const tot = L.join('\n');
   for (const [re, n] of BRANDURI) if (re.test(tot)) { out.st = n; break }

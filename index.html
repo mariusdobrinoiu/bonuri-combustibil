@@ -171,15 +171,15 @@ function warp(max=2000){
     for(let c=0;c<3;c++)O[n+c]=(S[p+c]*(1-fx)+S[p+r+c]*fx)*(1-fy)+(S[p+d+c]*(1-fx)+S[p+d+r+c]*fx)*fy;O[n+3]=255}
   x.putImageData(o,0,0);return out}
 /* imparte la lumina locala: umbrele dispar, hartia devine alba */
-function scan(c){
+function scan(c,faraCerneala,k=0){ /* faraCerneala: stampila albastra sau violet se deschide, textul negru ramane */
   const w=c.width,h=c.height,o=canvas(w,h),x=o.getContext('2d');x.drawImage(c,0,0);const im=x.getImageData(0,0,w,h),d=im.data,I=new Float64Array((w+1)*(h+1)),g=new Float32Array(w*h),R=Math.max(12,Math.round(w/14));
-  for(let y=0;y<h;y++){let s=0;for(let u=0;u<w;u++){const i=y*w+u;g[i]=.3*d[4*i]+.59*d[4*i+1]+.11*d[4*i+2];s+=g[i];I[(y+1)*(w+1)+u+1]=I[y*(w+1)+u+1]+s}}
+  for(let y=0;y<h;y++){let s=0;for(let u=0;u<w;u++){const i=y*w+u;g[i]=faraCerneala?Math.min(255,(1+k)*Math.max(d[4*i],d[4*i+1],d[4*i+2])-k*Math.min(d[4*i],d[4*i+1],d[4*i+2])):.3*d[4*i]+.59*d[4*i+1]+.11*d[4*i+2];s+=g[i];I[(y+1)*(w+1)+u+1]=I[y*(w+1)+u+1]+s}}
   for(let y=0;y<h;y++)for(let u=0;u<w;u++){const a=Math.max(0,u-R),b=Math.min(w,u+R+1),t=Math.max(0,y-R),e=Math.min(h,y+R+1),m=(I[e*(w+1)+b]-I[t*(w+1)+b]-I[e*(w+1)+a]+I[t*(w+1)+a])/((b-a)*(e-t)),i=y*w+u,v=Math.min(255,Math.max(0,(g[i]/(m+1)-.5)*255/.42));d[4*i]=d[4*i+1]=d[4*i+2]=v}
   x.putImageData(im,0,0);return o}
 const jpg=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('jpeg')),'image/jpeg',.82));
 $('cropNo').onclick=()=>$('crop').close();$('crop').addEventListener('close',()=>{if(!cur)nextPhoto()});
 $('cropOk').onclick=async()=>{const b=$('cropOk');b.disabled=true;b.textContent='Se prelucrează…';await new Promise(r=>setTimeout(r,30));
-  try{const c=warp(),foto=await jpg(c),sc=await jpg(scan(c));cur={fresh:true,foto,scan:sc,...await(async()=>{const m=warp(3000);return{ocr:await jpg(scan(m)),ocr2:await jpg(m)}})(),w:c.width,h:c.height,date:month===today().slice(0,7)?today():''};src=null;$('crop').close();openEdit(cur)}
+  try{const c=warp(),foto=await jpg(c),sc=await jpg(scan(c));cur={fresh:true,foto,scan:sc,...await(async()=>{const m=warp(3000);return{ocr:await jpg(scan(m)),ocr2:await jpg(scan(m,true)),ocr3:await jpg(scan(m,true,.6))}})(),w:c.width,h:c.height,date:month===today().slice(0,7)?today():''};src=null;$('crop').close();openEdit(cur)}
   catch{toast('Poza nu a putut fi prelucrată. Încearcă din nou.')}
   b.disabled=false;b.textContent='Continuă'};
 
@@ -194,14 +194,15 @@ const touched=new Set;for(const i of['fdate','flei','flit','fst'])$(i).addEventL
 async function readBon(all){const c=cur;$('read').disabled=true;say($('emsg'),'Se citește bonul…');if(all)touched.clear();
   try{const im=c.ocr||await blobOf(c),pr=p=>{if(cur===c)say($('emsg'),'Se citește bonul… '+Math.round(p*100)+'%')};let t=await citesteText(im,pr);if(cur!==c)return;
     let v=parseBon(t,today());
-    if(v.lit==null||v.calculat||v.lei==null||!v.date){ /* a doua incercare, alta imagine si alt mod de citire */
+    if(v.lit==null||v.calculat||v.lei==null||!v.date||v.veche){ /* a doua incercare, alta imagine si alt mod de citire */
       const t2=await citesteText(c.ocr2||im,pr,'4');if(cur!==c)return;const w=parseBon(t2,today()),u=parseBon(t+'\n'+t2,today());
       const lit=[v,w,u].find(x=>x.lit!=null&&!x.calculat)||[v,w].find(x=>x.lit!=null);
-      v={date:v.date||w.date,lei:v.lei??w.lei,st:v.st||w.st,lit:lit?.lit??null,calculat:lit?.calculat};t+='\n\n— a doua citire —\n'+t2}
+      const z=v.date&&!v.veche?v:w.date?w:v;v={date:z.date,veche:z.veche,lei:v.lei??w.lei,st:v.st||w.st,lit:lit?.lit??null,calculat:lit?.calculat};t+='\n\n— a doua citire —\n'+t2;
+      if((!v.date||v.veche)&&c.ocr3){const t3=await citesteText(c.ocr3,pr,'6');if(cur!==c)return;const w=parseBon(t3,today());if(w.date&&(!v.date||!w.veche)){v.date=w.date;v.veche=w.veche}t+='\n\n— a treia citire —\n'+t3}}
     $('raw').textContent=t;$('rawbox').hidden=false;
     const ro=n=>n==null?'':String(n).replace('.',','),miss=[];
     for(const[i,x,n]of[['fdate',v.date,'data'],['flei',ro(v.lei),'totalul'],['flit',ro(v.lit),'litrii'],['fst',v.st,'benzinăria']]){if(touched.has(i))continue;if(x)$(i).value=x;else{miss.push(n);if(i==='fdate'&&c.fresh)$(i).value=''}}
-    say($('emsg'),miss.length===4?'Bonul nu s-a putut citi. Completează manual sau fă o poză mai apropiată.':'Citit de pe bon. Verifică valorile înainte să salvezi.'+(v.calculat&&!touched.has('flit')?' Litrii sunt calculați din preț și valoare.':'')+(miss.length?' Nu am găsit: '+miss.join(', ')+'.':''),miss.length>0)}
+    say($('emsg'),miss.length===4?'Bonul nu s-a putut citi. Completează manual sau fă o poză mai apropiată.':'Citit de pe bon. Verifică valorile înainte să salvezi.'+(v.veche&&!touched.has('fdate')?' Data pare veche, verifică anul.':'')+(v.calculat&&!touched.has('flit')?' Litrii sunt calculați din preț și valoare.':'')+(miss.length?' Nu am găsit: '+miss.join(', ')+'.':''),miss.length>0)}
   catch{if(cur===c)say($('emsg'),'Citirea nu a pornit. Prima dată ai nevoie de internet. Apasă din nou sau completează manual.',true)}
   if(cur===c)$('read').disabled=false}
 $('read').onclick=()=>readBon(true);

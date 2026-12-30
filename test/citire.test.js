@@ -12,6 +12,10 @@ let r = parseBon(bon('4#,## L X 7,49'), '2026-12-30'); assert.deepStrictEqual([r
 r = parseBon('LUKOIL\n7,50 L X 7,50\nMOTORINA 56,25\nTOTAL 56,25', '2026-12-30'); assert.strictEqual(r.lit, 7.5);
 r = parseBon('ROMPETROL\n38,41 l x 7,259\nEFIX 95\n278,82 B\nAPA PLATA 0,5L\n2,000 BUC X 5,50\n11,00 B\nTOTAL 289,82', '2026-12-30'); assert.deepStrictEqual([r.lit, r.lei], [38.41, 289.82]);
 r = parseBon('MAGAZIN SRL\nAPA PLATA 0,5L\n2,000 BUC X 5,50\n11,00\nTOTAL 11,00', '2026-12-30'); assert.strictEqual(r.lit, null);
+for (const q of ['35.3504 L x 8.99', '35.3504 l x 8.99', '35.3504L x 8.99', '35.3504Lx8.99', '35.35041 x 8.99', '35.3504 1 x 8.99', '35.3504 | x 8.99', '353504 L x 8.99', '3535041 x 8.99', '35.3504 L x 899', '35.3504 L x B.99', '35.3504 L', '35 .3504 L x 8. 99'])
+  for (const t of [`EFIX MOTORINA  317.80 A\n${q}`, `EFIX MOTORINA\n${q}\n317.80 A`, `EFIX MOTORINA\n${q}   317.80 A`]) {
+    const r = parseBon(`ROMPETROL DOWNSTREAM SRL\n${t}\nTOTAL 317.80\nTVA 55.16\nCARD 317.80\n28-12-2026 14:22`, '2026-12-30');
+    assert.deepStrictEqual([t, r.lit, r.lei, r.date, r.st], [t, 35.3504, 317.8, '2026-12-28', 'Rompetrol']) }
 const data = [
   ['12-12-2026 14:22', '2026-12-12'], ['DATA:12.12.2026ORA:14:22', '2026-12-12'], ['DATA 12/12/26', '2026-12-12'], ['12 - 12 - 2026  14:22:31', '2026-12-12'],
   ['I2-l2-2O26 14:22', '2026-12-12'], ['2026-12-12\n14:22', '2026-12-12'], ['BF 0123 Z 0456', null], ['31-02-2026 10:00', null],
