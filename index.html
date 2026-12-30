@@ -60,6 +60,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:500;padding:0 0 6px}
 .seg input{position:absolute;opacity:0}.seg label:has(:checked){background:var(--petrol);color:#fff}.seg label:focus-within{outline:3px solid var(--hot);outline-offset:-3px}
 .chk{display:flex;gap:12px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--hot)}
 .msg{margin:0;min-height:1.4em;color:var(--soft)}.bad{color:var(--bad)}
+summary{min-height:44px;display:flex;align-items:center;color:var(--soft);cursor:pointer}pre{margin:0;overflow-x:auto;font-size:13px}
 #toast{position:fixed;left:16px;right:16px;bottom:88px;margin:auto;max-width:440px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;text-align:center;z-index:9}
 </style></head><body>
 <header><p>Bonuri combustibil</p>
@@ -79,7 +80,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:500;padding:0 0 6px}
 <div class="two"><label class="f">Total (lei)<input id="flei" inputmode="decimal" autocomplete="off"></label><label class="f">Litri<input id="flit" inputmode="decimal" autocomplete="off"></label></div>
 <label class="f">Benzinărie<input id="fst" list="sts" autocomplete="off" maxlength="60"></label><datalist id="sts"></datalist>
 <div class="row"><button type="button" id="editNo" class="quiet">Renunță</button><button id="save" class="main">Salvează</button></div>
-<button type="button" id="del" class="bad" hidden>Șterge bonul</button></form></dialog>
+<button type="button" id="del" class="bad" hidden>Șterge bonul</button><details id="rawbox" hidden><summary>Vezi textul citit de pe bon</summary><pre id="raw"></pre></details></form></dialog>
 
 <dialog id="exp" aria-labelledby="xt"><div class="in"><h2 id="xt">Trimite luna ca PDF</h2><p id="xs" class="msg"></p>
 <fieldset><legend>Bonuri pe pagină</legend><div class="seg"><label><input type="radio" name="per" value="1">1</label><label><input type="radio" name="per" value="2" checked>2</label><label><input type="radio" name="per" value="4">4</label></div></fieldset>
@@ -178,7 +179,7 @@ function scan(c){
 const jpg=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('jpeg')),'image/jpeg',.82));
 $('cropNo').onclick=()=>$('crop').close();$('crop').addEventListener('close',()=>{if(!cur)nextPhoto()});
 $('cropOk').onclick=async()=>{const b=$('cropOk');b.disabled=true;b.textContent='Se prelucrează…';await new Promise(r=>setTimeout(r,30));
-  try{const c=warp(),foto=await jpg(c),sc=await jpg(scan(c));cur={fresh:true,foto,scan:sc,ocr:await jpg(scan(warp(3000))),w:c.width,h:c.height,date:month===today().slice(0,7)?today():''};src=null;$('crop').close();openEdit(cur)}
+  try{const c=warp(),foto=await jpg(c),sc=await jpg(scan(c));cur={fresh:true,foto,scan:sc,...await(async()=>{const m=warp(3000);return{ocr:await jpg(scan(m)),ocr2:await jpg(m)}})(),w:c.width,h:c.height,date:month===today().slice(0,7)?today():''};src=null;$('crop').close();openEdit(cur)}
   catch{toast('Poza nu a putut fi prelucrată. Încearcă din nou.')}
   b.disabled=false;b.textContent='Continuă'};
 
@@ -187,14 +188,20 @@ const look=()=>document.querySelector('[name=look]:checked').value;
 function show(){if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl=null;const c=cur;if(c.fresh)$('shot').src=shotUrl=URL.createObjectURL(c[look()]);else{$('shot').removeAttribute('src');blobOf(c).then(()=>{if(cur===c)$('shot').src=url(c)}).catch(()=>{})}}
 document.querySelectorAll('[name=look]').forEach(r=>r.onchange=show);
 function openEdit(r){cur=r;$('look').hidden=!r.fresh;$('del').hidden=!!r.fresh;$('del').textContent='Șterge bonul';$('save').disabled=false;say($('emsg'),'');
-  $('fdate').value=r.date||'';$('flei').value=r.lei==null?'':String(r.lei).replace('.',',');$('flit').value=r.lit==null?'':String(r.lit).replace('.',',');$('fst').value=r.st||'';show();touched.clear();$('edit').showModal();$('edit').scrollTop=0;if(r.fresh)readBon(false);else $('read').disabled=false}
+  $('fdate').value=r.date||'';$('flei').value=r.lei==null?'':String(r.lei).replace('.',',');$('flit').value=r.lit==null?'':String(r.lit).replace('.',',');$('fst').value=r.st||'';show();touched.clear();$('rawbox').hidden=true;$('rawbox').open=false;$('edit').showModal();$('edit').scrollTop=0;if(r.fresh)readBon(false);else $('read').disabled=false}
 /* citire automata, pe telefon; nu atinge campurile scrise de mana */
 const touched=new Set;for(const i of['fdate','flei','flit','fst'])$(i).addEventListener('input',()=>touched.add(i));
 async function readBon(all){const c=cur;$('read').disabled=true;say($('emsg'),'Se citește bonul…');if(all)touched.clear();
-  try{const t=await citesteText(c.ocr||await blobOf(c),p=>{if(cur===c)say($('emsg'),'Se citește bonul… '+Math.round(p*100)+'%')});if(cur!==c)return;
-    const v=parseBon(t,today()),ro=n=>n==null?'':String(n).replace('.',','),miss=[];
+  try{const im=c.ocr||await blobOf(c),pr=p=>{if(cur===c)say($('emsg'),'Se citește bonul… '+Math.round(p*100)+'%')};let t=await citesteText(im,pr);if(cur!==c)return;
+    let v=parseBon(t,today());
+    if(v.lit==null||v.calculat||v.lei==null||!v.date){ /* a doua incercare, alta imagine si alt mod de citire */
+      const t2=await citesteText(c.ocr2||im,pr,'4');if(cur!==c)return;const w=parseBon(t2,today()),u=parseBon(t+'\n'+t2,today());
+      const lit=[v,w,u].find(x=>x.lit!=null&&!x.calculat)||[v,w].find(x=>x.lit!=null);
+      v={date:v.date||w.date,lei:v.lei??w.lei,st:v.st||w.st,lit:lit?.lit??null,calculat:lit?.calculat};t+='\n\n— a doua citire —\n'+t2}
+    $('raw').textContent=t;$('rawbox').hidden=false;
+    const ro=n=>n==null?'':String(n).replace('.',','),miss=[];
     for(const[i,x,n]of[['fdate',v.date,'data'],['flei',ro(v.lei),'totalul'],['flit',ro(v.lit),'litrii'],['fst',v.st,'benzinăria']]){if(touched.has(i))continue;if(x)$(i).value=x;else miss.push(n)}
-    say($('emsg'),miss.length===4?'Bonul nu s-a putut citi. Completează manual sau fă o poză mai apropiată.':'Citit de pe bon. Verifică valorile înainte să salvezi.'+(miss.length?' Nu am găsit: '+miss.join(', ')+'.':''),miss.length>0)}
+    say($('emsg'),miss.length===4?'Bonul nu s-a putut citi. Completează manual sau fă o poză mai apropiată.':'Citit de pe bon. Verifică valorile înainte să salvezi.'+(v.calculat&&!touched.has('flit')?' Litrii sunt calculați din preț și valoare.':'')+(miss.length?' Nu am găsit: '+miss.join(', ')+'.':''),miss.length>0)}
   catch{if(cur===c)say($('emsg'),'Citirea nu a pornit. Prima dată ai nevoie de internet. Apasă din nou sau completează manual.',true)}
   if(cur===c)$('read').disabled=false}
 $('read').onclick=()=>readBon(true);

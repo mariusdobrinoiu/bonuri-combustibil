@@ -8,27 +8,49 @@ function parseBon(text, azi) {
   const bani = s => [...s.matchAll(/(?<![\d.,])(\d{1,3}(?:[.,]\d{3})*|\d+)[.,](\d{2})(?![\d.,])/g)].map(m => +(m[1].replace(/[.,]/g, '') + '.' + m[2]));
   const out = { date: null, lei: null, lit: null, st: null };
 
-  // cantitate x pret; pretul carburantului e intre 3 si 20 lei/l
-  let prod = null;
-  for (const s of L) {
-    const m = s.match(/(\d{1,4}[.,]\d{1,3})\s*([A-Z1]{0,6})\.?\s*[X*×]\s*(\d{1,4}[.,]\d{1,4})/);
-    if (!m) continue;
-    let a = val(m[1]), b = val(m[3]);
-    const pret = v => v >= 3 && v <= 20, litri = /^(L|1|LT|LITR.*)$/.test(m[2]);
-    if (!pret(b) && pret(a) && !litri) [a, b] = [b, a];
-    if (pret(b) && a >= 1 && (litri || a > 3) && (!prod || a * b > prod.lit * prod.pret)) prod = { lit: a, pret: b };
+  /* Litrii stau deasupra valorii: "45,23 l x 7,49", iar sub ei 338,77. "l" se citeste des 1, I, | sau !,
+     asa ca proba sigura e litri x pret = o valoare de pe bon. Pretul carburantului: 3-20 lei/l. */
+  const FARA = /TVA|T\.V\.A|TOTAL|CARD|NUMERAR|REST|DATA|\bORA\b|C\.?I\.?F|COD FISCAL|PUNCTE|\bBUC/;
+  const pretOk = v => v >= 3 && v <= 20, rot = v => Math.round(v * 1000) / 1000;
+  const valori = [...new Set(L.flatMap(bani))].filter(v => v >= 10);
+  const numere = s => [...s.matchAll(/(?<![\d.,])(\d{1,3})[.,](\d{1,4})(?![\d.,])|(?<![\d.,])(\d{4,6})(?![\d.,])/g)].map(m => {
+    const dupa = s.slice(m.index + m[0].length), v = [];
+    if (m[3]) v.push([+m[3] / 100, 1], [+m[3] / 1000, 1]); // virgula pierduta
+    else {
+      v.push([+(m[1] + '.' + m[2]), 0]);
+      if (m[2].length > 2 && /[1]$/.test(m[2])) v.push([+(m[1] + '.' + m[2].slice(0, -1)), 1]); // "l" lipit, citit 1
+    }
+    return { v, l: /^\s*(?:[L1I|!\]\[]|LT|LITR[A-Z]*)(?![A-Z0-9])/.test(dupa), L: /^\s*(?:L|LT|LITR[A-Z]*)(?![A-Z0-9])/.test(dupa) };
+  });
+  const N = L.map(s => FARA.test(s) ? [] : numere(s));
+  let bun = null;
+  for (let i = 0; i < L.length; i++) {
+    const jos = [...N[i].map(n => [n, 0]), ...(N[i + 1] || []).map(n => [n, 2])];
+    for (const q of N[i]) for (const [r, dist] of jos) if (r !== q) for (const [a, x] of q.v) for (const [b, y] of r.v) {
+      if (!pretOk(b) || a < 1 || a > 999) continue;
+      const c = valori.find(v => Math.abs(v - a * b) <= .02 + a * .0006); if (c == null) continue;
+      const scor = (q.L ? 4 : q.l ? 3 : 0) - (r.L ? 3 : 0) - dist - x - y + (a > b ? .5 : 0) - (Math.abs(c - a * b) > .0051 ? 2 : 0) + (c * 2 >= Math.max(...valori) ? 2 : 0);
+      if (!bun || scor > bun.scor || scor === bun.scor && c > bun.c) bun = { scor, a, b, c };
+    }
   }
-  if (prod) out.lit = prod.lit;
-  else for (const s of L) { const m = s.match(/(?<![\d.,])(\d{1,3}[.,]\d{2,3})\s*(L|LT|LITRI)\b/); if (m && val(m[1]) >= 1) { out.lit = val(m[1]); break } }
+  if (bun) out.lit = rot(bun.a);
+  if (out.lit == null) for (const strict of [true, false]) { // fara proba: numarul marcat cu L
+    for (let i = 0; i < L.length && out.lit == null; i++) for (const n of N[i]) {
+      const a = n.v[0][0]; if (n.v[0][1] || !(strict ? n.L : n.l) || a < 2 || a > 999 || valori.includes(a) && /\bLEI/.test(L[i])) continue;
+      if (strict || /[X*×%]/.test(L[i])) { out.lit = rot(a); break }
+    }
+  }
+  if (out.lit == null) for (let i = 0; i < L.length; i++) { // cantitatea e stearsa, dar pretul si valoarea se vad
+    const m = L[i].match(/[X*×]\s*(\d{1,2}[.,]\d{2,4})(?!\d)/); if (!m || FARA.test(L[i]) || /BUC/.test(L[i]) || !pretOk(val(m[1]))) continue;
+    const v = [L[i], L[i + 1] || '', L[i + 2] || ''].filter(s => !FARA.test(s)).flatMap(bani).find(v => v >= 30);
+    if (v) { out.lit = Math.round(v / val(m[1]) * 100) / 100; out.calculat = true; break }
+  }
 
   const cauta = re => { for (let i = 0; i < L.length; i++) if (re.test(L[i]) && !/SUB\s*TOTAL|TVA|T\.V\.A|TAXE|REDUCER|DISCOUNT|PUNCTE/.test(L[i])) {
     const n = bani(L[i]); if (n.length) return n[n.length - 1];
     const u = L[i + 1] && !/TVA|REST/.test(L[i + 1]) ? bani(L[i + 1]) : []; if (u.length) return u[u.length - 1] } return null };
   out.lei = cauta(/T[O0]TA[L1I]/) ?? cauta(/\bCARD\b|NUMERAR|\bCASH\b/);
-  if (prod) {
-    const calc = prod.lit * prod.pret, ap = L.flatMap(bani).find(n => Math.abs(n - calc) <= .03);
-    if (out.lei == null && ap != null) out.lei = ap;
-  }
+  if (out.lei == null && bun) out.lei = bun.c;
   if (out.lei != null && !(out.lei > 0)) out.lei = null;
 
   const lim = new Date(azi + 'T12:00'), veche = new Date(lim); veche.setFullYear(veche.getFullYear() - 3);
@@ -51,19 +73,21 @@ function parseBon(text, azi) {
 }
 
 let motor = null, stins;
-async function citesteText(img, progres) {
+async function citesteText(img, progres, mod = '6') {
   clearTimeout(stins);
   const b = new URL('ocr/', document.baseURI).href;
   try {
     motor ||= (async () => {
       if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = b + 'tesseract.min.js'; s.onload = ok; s.onerror = () => { s.remove(); no(Error('retea')) }; document.head.append(s) });
       const w = await Tesseract.createWorker('ron', 1, { workerPath: b + 'worker.min.js', corePath: b, langPath: b.slice(0, -1), workerBlobURL: false, cacheMethod: 'none', logger: m => { if (m.status === 'recognizing text') motor?.p?.(m.progress) } });
-      await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
       return w;
     })();
     motor.p = progres;
-    const w = await motor, r = await w.recognize(img);
+    const w = await motor; await w.setParameters({ tessedit_pageseg_mode: mod, preserve_interword_spaces: '1' });
+    const r = await w.recognize(img);
     stins = setTimeout(() => { motor?.then(w => w.terminate()); motor = null }, 60000); // elibereaza memoria telefonului
     return r.data.text;
   } catch (e) { motor?.then(w => w.terminate()).catch(() => {}); motor = null; throw e }
 }
+
+if (typeof module !== 'undefined') module.exports = { parseBon };
