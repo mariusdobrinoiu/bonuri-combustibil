@@ -74,7 +74,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:500;padding:0 0 6px}
 
 <dialog id="edit" aria-labelledby="et"><form id="form" class="in"><h2 id="et">Datele bonului</h2><img id="shot" alt="Bonul scanat">
 <fieldset id="look"><legend>Aspect</legend><div class="seg"><label><input type="radio" name="look" value="scan" checked>Scanat</label><label><input type="radio" name="look" value="foto">Color</label></div></fieldset>
-<p id="emsg" class="msg" role="status" hidden></p>
+<button type="button" id="read" class="quiet">Citește din nou de pe bon</button><p id="emsg" class="msg" role="status" hidden></p>
 <label class="f">Data de pe bon<input id="fdate" type="date" required></label>
 <div class="two"><label class="f">Total (lei)<input id="flei" inputmode="decimal" autocomplete="off"></label><label class="f">Litri<input id="flit" inputmode="decimal" autocomplete="off"></label></div>
 <label class="f">Benzinărie<input id="fst" list="sts" autocomplete="off" maxlength="60"></label><datalist id="sts"></datalist>
@@ -90,6 +90,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:500;padding:0 0 6px}
 <div id="toast" role="status" hidden></div>
 
 <script src="jspdf.umd.min.js" defer></script>
+<script src="citire.js"></script>
 <script>{
 const $=i=>document.getElementById(i),LUNI='Ianuarie Februarie Martie Aprilie Mai Iunie Iulie August Septembrie Octombrie Noiembrie Decembrie'.split(' ');
 const p2=n=>String(n).padStart(2,'0'),fmt=n=>(n||0).toLocaleString('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -125,7 +126,7 @@ for(const id of['cam','gal'])$(id).onchange=e=>{queue=[...e.target.files];e.targ
 async function nextPhoto(){
   const f=queue.shift();if(!f)return;
   const u=URL.createObjectURL(f);
-  try{const i=await loadImg(u),k=Math.min(1,2400/Math.max(i.naturalWidth,i.naturalHeight));src=canvas(i.naturalWidth*k,i.naturalHeight*k);src.getContext('2d').drawImage(i,0,0,src.width,src.height)}
+  try{const i=await loadImg(u),k=Math.min(1,3400/Math.max(i.naturalWidth,i.naturalHeight));src=canvas(i.naturalWidth*k,i.naturalHeight*k);src.getContext('2d').drawImage(i,0,0,src.width,src.height)}
   catch{toast('Poza nu a putut fi deschisă.');URL.revokeObjectURL(u);return nextPhoto()}
   URL.revokeObjectURL(u);pts=detect();$('crop').showModal();stage();
 }
@@ -158,8 +159,8 @@ $('stage').onpointermove=e=>{if(!grab)return;const p=pos(e);pts[grab.i]=[Math.mi
 $('stage').onpointerup=$('stage').onpointercancel=()=>grab=null;
 $('full').onclick=()=>{pts=whole();overlay()};
 $('rot').onclick=()=>{const o=src,c=canvas(o.height,o.width),x=c.getContext('2d');x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(o,0,0);const q=pts.map(p=>[o.height-p[1],p[0]]);src=c;pts=[q[3],q[0],q[1],q[2]];stage()};
-function warp(){
-  const q=pts,D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let w=Math.max(D(q[0],q[1]),D(q[3],q[2])),h=Math.max(D(q[0],q[3]),D(q[1],q[2]));const k=Math.min(1,2000/Math.max(w,h));
+function warp(max=2000){
+  const q=pts,D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let w=Math.max(D(q[0],q[1]),D(q[3],q[2])),h=Math.max(D(q[0],q[3]),D(q[1],q[2]));const k=Math.min(1,max/Math.max(w,h));
   const out=canvas(w*k,h*k);w=out.width;h=out.height;
   const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=q,sx=x0-x1+x2-x3,sy=y0-y1+y2-y3,a1=x1-x2,a2=x3-x2,b1=y1-y2,b2=y3-y2,den=a1*b2-a2*b1;
   if(Math.abs(den)<1)return src;
@@ -177,7 +178,7 @@ function scan(c){
 const jpg=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('jpeg')),'image/jpeg',.82));
 $('cropNo').onclick=()=>$('crop').close();$('crop').addEventListener('close',()=>{if(!cur)nextPhoto()});
 $('cropOk').onclick=async()=>{const b=$('cropOk');b.disabled=true;b.textContent='Se prelucrează…';await new Promise(r=>setTimeout(r,30));
-  try{const c=warp(),foto=await jpg(c),sc=await jpg(scan(c));cur={fresh:true,foto,scan:sc,w:c.width,h:c.height,date:month===today().slice(0,7)?today():''};src=null;$('crop').close();openEdit(cur)}
+  try{const c=warp(),foto=await jpg(c),sc=await jpg(scan(c));cur={fresh:true,foto,scan:sc,ocr:await jpg(scan(warp(3000))),w:c.width,h:c.height,date:month===today().slice(0,7)?today():''};src=null;$('crop').close();openEdit(cur)}
   catch{toast('Poza nu a putut fi prelucrată. Încearcă din nou.')}
   b.disabled=false;b.textContent='Continuă'};
 
@@ -186,13 +187,23 @@ const look=()=>document.querySelector('[name=look]:checked').value;
 function show(){if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl=null;const c=cur;if(c.fresh)$('shot').src=shotUrl=URL.createObjectURL(c[look()]);else{$('shot').removeAttribute('src');blobOf(c).then(()=>{if(cur===c)$('shot').src=url(c)}).catch(()=>{})}}
 document.querySelectorAll('[name=look]').forEach(r=>r.onchange=show);
 function openEdit(r){cur=r;$('look').hidden=!r.fresh;$('del').hidden=!!r.fresh;$('del').textContent='Șterge bonul';$('save').disabled=false;say($('emsg'),'');
-  $('fdate').value=r.date||'';$('flei').value=r.lei==null?'':String(r.lei).replace('.',',');$('flit').value=r.lit==null?'':String(r.lit).replace('.',',');$('fst').value=r.st||'';show();$('edit').showModal();$('edit').scrollTop=0}
+  $('fdate').value=r.date||'';$('flei').value=r.lei==null?'':String(r.lei).replace('.',',');$('flit').value=r.lit==null?'':String(r.lit).replace('.',',');$('fst').value=r.st||'';show();touched.clear();$('edit').showModal();$('edit').scrollTop=0;if(r.fresh)readBon(false);else $('read').disabled=false}
+/* citire automata, pe telefon; nu atinge campurile scrise de mana */
+const touched=new Set;for(const i of['fdate','flei','flit','fst'])$(i).addEventListener('input',()=>touched.add(i));
+async function readBon(all){const c=cur;$('read').disabled=true;say($('emsg'),'Se citește bonul…');if(all)touched.clear();
+  try{const t=await citesteText(c.ocr||await blobOf(c),p=>{if(cur===c)say($('emsg'),'Se citește bonul… '+Math.round(p*100)+'%')});if(cur!==c)return;
+    const v=parseBon(t,today()),ro=n=>n==null?'':String(n).replace('.',','),miss=[];
+    for(const[i,x,n]of[['fdate',v.date,'data'],['flei',ro(v.lei),'totalul'],['flit',ro(v.lit),'litrii'],['fst',v.st,'benzinăria']]){if(touched.has(i))continue;if(x)$(i).value=x;else miss.push(n)}
+    say($('emsg'),miss.length===4?'Bonul nu s-a putut citi. Completează manual sau fă o poză mai apropiată.':'Citit de pe bon. Verifică valorile înainte să salvezi.'+(miss.length?' Nu am găsit: '+miss.join(', ')+'.':''),miss.length>0)}
+  catch{if(cur===c)say($('emsg'),'Citirea nu a pornit. Prima dată ai nevoie de internet. Apasă din nou sau completează manual.',true)}
+  if(cur===c)$('read').disabled=false}
+$('read').onclick=()=>readBon(true);
 $('editNo').onclick=()=>$('edit').close();
 $('edit').addEventListener('close',()=>{cur=null;nextPhoto()});
 async function blobOf(r){if(!blobs.has(r.asset)){const v=await store('img','readonly',o=>o.get(r.asset));if(!v)throw Error('lipsa');blobs.set(r.asset,new Blob([v],{type:'image/jpeg'}))}return blobs.get(r.asset)}
 $('form').onsubmit=async e=>{e.preventDefault();const c=cur,lei=num($('flei').value),lit=num($('flit').value);
   if(!db||!assets)return say($('emsg'),'Telefonul nu permite salvarea. Închide navigarea privată și redeschide aplicația.',true);
-  $('save').disabled=true;say($('emsg'),'Se salvează…');
+  for(const i of['fdate','flei','flit','fst'])touched.add(i);$('save').disabled=true;say($('emsg'),'Se salvează…');
   try{let asset=c.asset;if(c.fresh&&!asset){const b=c[look()];asset=c.asset=(await assets.upload(b)).id;blobs.set(asset,b)}
     const id=c.id||(c.id=Date.now().toString(36)+Math.random().toString(36).slice(2,7)),row={date:$('fdate').value,lei,lit,st:$('fst').value.trim(),asset,w:c.w,h:c.h,created:c.created||Date.now()};
     await db.doc('receipts/'+id).set(row);rows=rows.filter(r=>r.id!==id).concat({id,...row});month=row.date.slice(0,7);draw();$('edit').close();toast('Salvat la '+mname(month)+'.')}
