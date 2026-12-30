@@ -1,5 +1,5 @@
 // node test/citire.test.js
-const assert = require('assert'), { parseBon } = require('../citire.js');
+const assert = require('assert'), { parseBon, combina } = require('../citire.js');
 const bon = (q, v = '338,77') => `OMV PETROM MARKETING SRL\nCIF RO11201891\n${q}\nMOTORINA   ${v} A\nTOTAL LEI  ${v}\nTVA A 21%  58,79\nCARD  ${v}\nDATA: 12-12-2026`;
 const lit = [
   ['45,23 L X 7,49', 45.23], ['45,23 l x 7,49', 45.23], ['45,23 1 X 7,49', 45.23], ['45,23 | X 7,49', 45.23], ['45,23 I x 7,49', 45.23],
@@ -12,7 +12,7 @@ let r = parseBon(bon('4#,## L X 7,49'), '2026-12-30'); assert.deepStrictEqual([r
 r = parseBon('LUKOIL\n7,50 L X 7,50\nMOTORINA 56,25\nTOTAL 56,25', '2026-12-30'); assert.strictEqual(r.lit, 7.5);
 r = parseBon('ROMPETROL\n38,41 l x 7,259\nEFIX 95\n278,82 B\nAPA PLATA 0,5L\n2,000 BUC X 5,50\n11,00 B\nTOTAL 289,82', '2026-12-30'); assert.deepStrictEqual([r.lit, r.lei], [38.41, 289.82]);
 r = parseBon('MAGAZIN SRL\nAPA PLATA 0,5L\n2,000 BUC X 5,50\n11,00\nTOTAL 11,00', '2026-12-30'); assert.strictEqual(r.lit, null);
-for (const q of ['35.3504 L x 8.99', '35.3504 l x 8.99', '35.3504L x 8.99', '35.3504Lx8.99', '35.35041 x 8.99', '35.3504 1 x 8.99', '35.3504 | x 8.99', '353504 L x 8.99', '3535041 x 8.99', '35.3504 L x 899', '35.3504 L x B.99', '35.3504 L', '35 .3504 L x 8. 99'])
+for (const q of ['35.3504 L x 8.99', '35.3504 L X B.99=', '35.3504 l x 8.99', '35.3504L x 8.99', '35.3504Lx8.99', '35.35041 x 8.99', '35.3504 1 x 8.99', '35.3504 | x 8.99', '353504 L x 8.99', '3535041 x 8.99', '35.3504 L x 899', '35.3504 L x B.99', '35.3504 L', '35 .3504 L x 8. 99'])
   for (const t of [`EFIX MOTORINA  317.80 A\n${q}`, `EFIX MOTORINA\n${q}\n317.80 A`, `EFIX MOTORINA\n${q}   317.80 A`]) {
     const r = parseBon(`ROMPETROL DOWNSTREAM SRL\n${t}\nTOTAL 317.80\nTVA 55.16\nCARD 317.80\n28-12-2026 14:22`, '2026-12-30');
     assert.deepStrictEqual([t, r.lit, r.lei, r.date, r.st], [t, 35.3504, 317.8, '2026-12-28', 'Rompetrol']) }
@@ -22,4 +22,12 @@ const data = [
 ];
 for (const [q, e] of data) { const t = 'PETROM\n45,23 L X 7,49\nMOTORINA 338,77\nTOTAL 338,77\nCARD 338,77\n' + q; assert.deepStrictEqual([q, parseBon(t, '2026-12-30').date], [q, e]) }
 assert.strictEqual(parseBon('PETROM\nPROMOTIE DIN 01.11.2026\nTOTAL 338,77\nCARD 338,77\n12-12-2026 14:22', '2026-12-30').date, '2026-12-12');
+// data, ora si codurile sunt inventate, in formatul Rompetrol: valoarea pe acelasi rand cu litrii, data si in ID BF
+const rp = (q, d, id) => `ROMPETROL DOWNSTREAM SRL\nEFIX BENZINA 95\n${q}\nSUBTOTAL  317.80\nTOTAL LEI  317.80\nCARD  317.80\nREST 0.00\nID BF: ${id}\n${d}\nTD:00111111`;
+r = combina([rp('35.3504 L X 8.99= 317.80 A', 'DATA: 17-12-2026 ORA: 10:20:30', '111111111120261217102030' + '00010002')], '2026-12-30');
+assert.deepStrictEqual([r.lit, r.lei, r.date, r.proba, r.dubiu, r.veche], [35.3504, 317.8, '2026-12-17', true, false, false]);
+r = combina([rp('35.3504 L X 8-99= 3I7.8p A', 'DATA: 1#-#2-2#26', '111111111120261217102030' + '00010002')], '2026-12-30');
+assert.deepStrictEqual([r.lit, r.lei, r.date], [35.3504, 317.8, '2026-12-17']);
+r = combina([rp('5.3504 L X 8.99= 317.80', '', ''), rp('35.3504 L X 8.99= 317.80', '17-12-2026 10:20', '')], '2026-12-30');
+assert.deepStrictEqual([r.lit, r.proba, r.date], [35.3504, true, '2026-12-17']);
 console.log('toate testele au trecut');

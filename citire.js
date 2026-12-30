@@ -3,7 +3,7 @@ const BRANDURI = [[/ROMPETROL/, 'Rompetrol'], [/LUK[O0][I1L][L1I]?/, 'Lukoil'], 
 
 function parseBon(text, azi) {
   const L = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split('\n')
-    .map(s => s.replace(/(\d)(?=ORA)/g, '$1 ').replace(/(\d)\s*([.,])\s*(?=\d)/g, '$1$2').replace(/(\d)[O](?=[\d.,])/g, '$10').replace(/([.,]\d*)O/g, '$10').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    .map(s => s.replace(/(\d)(?=ORA)/g, '$1 ').replace(/(\d)-(?=\d\d\s*=)/g, '$1.').replace(/(?<![A-Z.,])([BSOIZ])(?=[.,]\d{2})/g, m => '85012'['BSOIZ'.indexOf(m)]).replace(/(\d)\s*([.,])\s*(?=\d)/g, '$1$2').replace(/(\d)[O](?=[\d.,])/g, '$10').replace(/([.,]\d*)O/g, '$10').replace(/\s+/g, ' ').trim()).filter(Boolean);
   const val = s => +s.replace(',', '.');
   const bani = s => [...s.matchAll(/(?<![\d.,])(\d{1,3}(?:[.,]\d{3})*|\d+)[.,](\d{2})(?![\d.,])/g)].map(m => +(m[1].replace(/[.,]/g, '') + '.' + m[2]));
   const out = { date: null, lei: null, lit: null, st: null };
@@ -33,7 +33,7 @@ function parseBon(text, azi) {
       if (!bun || scor > bun.scor || scor === bun.scor && c > bun.c) bun = { scor, a, b, c };
     }
   }
-  if (bun) out.lit = rot(bun.a);
+  if (bun) { out.lit = rot(bun.a); out.proba = true }
   if (out.lit == null) for (const strict of [true, false]) { // fara proba: numarul marcat cu L
     for (let i = 0; i < L.length && out.lit == null; i++) for (const n of N[i]) {
       const a = n.v[0][0]; if (n.v[0][1] || !(strict ? n.L : n.l) || a < 2 || a > 999 || valori.includes(a) && /\bLEI/.test(L[i])) continue;
@@ -61,12 +61,18 @@ function parseBon(text, azi) {
   L.forEach((s, i) => {
     for (const m of s.replace(/DATA(?=[\d:])/g, 'DATA ').matchAll(reData)) {
       if ((m[0].match(/\d/g) || []).length < 4) continue;
+      const sep = m[0].match(/[-./]/g) || []; if (sep.length === 1 || sep.length > 1 && sep[0] !== sep[1]) continue; // o liniuta pierduta: nu ghici
       const [d, l, a] = (m[1] ? [m[1], m[2], m[3]] : [m[6], m[5], m[4]]).map(cif), an = a < 100 ? 2000 + a : a, t = new Date(an, l - 1, d, 12);
       if (t.getMonth() !== l - 1 || t.getDate() !== d || t > lim || t < veche) continue;
       const scor = 2 * i / L.length + (/\bDATA\b/.test(s) ? 2 : 0) + (ora.test(s) ? 2 : ora.test(L[i + 1] || '') || ora.test(L[i - 1] || '') ? 1 : 0) - (lim - t > 150 * 864e5 ? 3 : 0) - (/VALABIL|EXPIR|AUTORIZ|PROMO/.test(s) ? 5 : 0);
       zile.push({ scor, v: `${an}-${String(l).padStart(2, '0')}-${String(d).padStart(2, '0')}` });
     }
   });
+  // codul "ID BF" contine data si ora: ...AAAALLZZHHMMSS + nr. Z + nr. bon
+  L.forEach((s, i) => { for (const m of s.replace(/(\d) (?=\d)/g, '$1').matchAll(/(?=(20\d\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])([01]\d|2[0-3])[0-5]\d[0-5]\d\d{4,8}(?!\d))/g)) {
+    const t = new Date(+m[1], m[2] - 1, +m[3], 12); if (t.getDate() !== +m[3] || t > lim || t < veche) continue;
+    zile.push({ scor: 2 + 2 * i / L.length - (lim - t > 150 * 864e5 ? 3 : 0), v: `${m[1]}-${m[2]}-${m[3]}` }) } });
+  out.zile = zile; out.bani = L.flatMap(bani);
   zile.sort((a, b) => b.scor - a.scor); if (zile.length) { out.date = zile[0].v; out.veche = lim - new Date(out.date + 'T12:00') > 150 * 864e5 }
 
   const tot = L.join('\n');
@@ -77,6 +83,22 @@ function parseBon(text, azi) {
     out.st = o && !p ? 'OMV' : p && !o ? 'Petrom' : /[O0]MV\s*PETR[O0]M/.test(tot) || o && p ? 'OMV Petrom' : null;
   }
   if (!out.st) { const f = L.slice(0, 6).find(s => /\bS\.?\s?R\.?\s?L\b|\bS\.?\s?A\.?$/.test(s)); if (f) out.st = f.replace(/^S\.?\s?C\.?\s+/, '').replace(/\s*\bS\.?\s?(R\.?\s?L|A)\b.*$/, '').replace(/[^A-Z0-9 &.-]/g, '').trim().slice(0, 40) || null }
+  return out;
+}
+
+/* Pune cap la cap mai multe citiri ale aceluiasi bon: valorile confirmate si data votata castiga. */
+function combina(texte, azi) {
+  const p = texte.map(t => parseBon(t, azi)), u = texte.length > 1 ? parseBon(texte.join('\n'), azi) : p[0], tot = [...p, u];
+  const calc = p.filter(x => x.calculat), l = tot.find(x => x.proba) || calc.find((x, i) => calc.some((y, j) => j !== i && y.lit === x.lit)) || p.find(x => x.lit != null && !x.calculat), out = { lit: l?.lit ?? null, proba: !!l?.proba, calculat: !!l?.calculat };
+  const voturi = (lista) => { const m = new Map; for (const [v, s] of lista) m.set(v, (m.get(v) || 0) + s); return [...m].sort((a, b) => b[1] - a[1]) };
+  // totalul apare de mai multe ori pe bon (subtotal, total, card): o cifra citita gresit pierde la vot
+  const deCate = v => p.reduce((s, x) => s + x.bani.filter(b => b === v).length, 0);
+  out.lei = voturi(p.filter(x => x.lei != null).map(x => [x.lei, 1]).concat([...new Set(p.map(x => x.lei).filter(x => x != null))].map(v => [v, deCate(v) * .5])))[0]?.[0] ?? u.lei;
+  out.leiSigur = out.lei != null && deCate(out.lei) > 1;
+  out.st = voturi(p.filter(x => x.st).map(x => [x.st, 1]))[0]?.[0] ?? null;
+  const z = voturi(p.flatMap(x => x.zile.map(q => [q.v, q.scor])));
+  out.date = z[0]?.[0] ?? null; out.dataSigura = p.reduce((s, x) => s + x.zile.filter(q => q.v === out.date).length, 0) > 1; out.dubiu = z.length > 1 && z[1][1] > z[0][1] * .5;
+  out.veche = !!out.date && new Date(azi + 'T12:00') - new Date(out.date + 'T12:00') > 150 * 864e5;
   return out;
 }
 
@@ -98,4 +120,4 @@ async function citesteText(img, progres, mod = '6') {
   } catch (e) { motor?.then(w => w.terminate()).catch(() => {}); motor = null; throw e }
 }
 
-if (typeof module !== 'undefined') module.exports = { parseBon };
+if (typeof module !== 'undefined') module.exports = { parseBon, combina };
