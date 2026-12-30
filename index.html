@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8">
+<title>Bonuri combustibil</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bonuri"><meta name="theme-color" content="#00525c">
+<style>
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(barlow-latin-400-normal.woff2);unicode-range:U+0-FF,U+2000-206F}
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(barlow-latin-ext-400-normal.woff2);unicode-range:U+100-2AF,U+1E00-1EFF}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(barlow-latin-600-normal.woff2);unicode-range:U+0-FF,U+2000-206F}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(barlow-latin-ext-600-normal.woff2);unicode-range:U+100-2AF,U+1E00-1EFF}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(barlow-condensed-latin-700-normal.woff2);unicode-range:U+0-FF,U+2000-206F}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(barlow-condensed-latin-ext-700-normal.woff2);unicode-range:U+100-2AF,U+1E00-1EFF}
+
+:root{color-scheme:light dark;--petrol:light-dark(#00525c,#063940);--bg:light-dark(#dcebea,#04191c);--paper:light-dark(#fff,#0d2c31);--ink:light-dark(#06282d,#e8f5f4);--soft:light-dark(#42656a,#9dbfc1);--line:light-dark(#a9c6c6,#24505a);--hot:#ff6a2b;--bad:light-dark(#b3261e,#ff9a8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button,.btn{min-height:48px;border:0;border-radius:10px;padding:0 18px;font-weight:600;cursor:pointer;background:transparent}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.main{background:var(--hot);color:#1d0a00}.quiet{border:1.5px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+header{background:var(--petrol);color:#fff;padding:calc(12px + env(safe-area-inset-top)) max(16px,calc(50vw - 480px)) 22px}
+header>p{margin:0;font-size:15px;opacity:.85}
+nav{display:flex;align-items:center;justify-content:space-between;margin:6px -8px 10px}
+nav button{width:48px;padding:0;font-size:30px;line-height:1}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:36px;text-align:center}h2{font-size:28px}
+.sum{display:grid;grid-template-columns:auto auto auto;justify-content:space-between;align-items:end;gap:12px}
+.sum b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.sum div:first-child b{font-size:46px}.sum span{font-size:14px;opacity:.85}
+main{flex:1;width:100%;max-width:992px;margin:auto;margin-block:0;padding:20px 16px 24px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
+.slip{display:block;width:100%;height:auto;text-align:left;padding:0 0 18px;border-radius:0;background:var(--paper);font-weight:400;clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),95% 100%,90% calc(100% - 8px),85% 100%,80% calc(100% - 8px),75% 100%,70% calc(100% - 8px),65% 100%,60% calc(100% - 8px),55% 100%,50% calc(100% - 8px),45% 100%,40% calc(100% - 8px),35% 100%,30% calc(100% - 8px),25% 100%,20% calc(100% - 8px),15% 100%,10% calc(100% - 8px),5% 100%,0 calc(100% - 8px))}
+.slip:focus-visible{outline-offset:-4px}
+.slip img{display:block;width:100%;height:170px;object-fit:cover;object-position:top;background:#eee}
+.slip b,.slip span{display:block;padding:0 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slip b{font:700 25px/1.1 "Barlow Condensed",sans-serif;margin-top:10px}.slip span{font-size:14px;color:var(--soft)}
+#empty{text-align:center;padding:24px 0;max-width:340px;margin:auto}#empty svg{width:130px}#empty p{margin:6px 0;color:var(--soft)}
+#note{margin:0 0 16px;padding:12px 14px;border-radius:10px;background:var(--paper)}
+footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(16px,calc(50vw - 480px)) max(10px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px}
+footer>*{display:grid;place-items:center;padding:0 8px;text-align:center}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}.btn:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+dialog{border:0;padding:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;background:var(--bg);color:var(--ink)}
+dialog{padding-top:env(safe-area-inset-top)}dialog[open]{display:flex;flex-direction:column}
+.in{width:100%;max-width:560px;margin:0 auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+#stage{flex:1;min-height:0;position:relative;background:#021113;touch-action:none;overflow:hidden}
+#stage canvas,#stage svg{position:absolute;inset:0;width:100%;height:100%}
+#stage circle{fill:#ff6a2b33;stroke:#ff6a2b;stroke-width:3;cursor:grab}#stage polygon{fill:#ff6a2b1f;stroke:#ff6a2b;stroke-width:2}
+#shot{display:block;margin:auto;max-width:100%;max-height:36dvh;background:#fff}
+label.f{display:grid;gap:4px;font-weight:500}
+label.f input{height:48px;width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);padding:0 12px;font-size:17px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+fieldset{border:0;padding:0;margin:0}legend{font-weight:500;padding:0 0 6px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg label{flex:1;display:grid;place-items:center;min-height:46px;cursor:pointer;font-weight:600}
+.seg input{position:absolute;opacity:0}.seg label:has(:checked){background:var(--petrol);color:#fff}.seg label:focus-within{outline:3px solid var(--hot);outline-offset:-3px}
+.chk{display:flex;gap:12px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--hot)}
+.msg{margin:0;min-height:1.4em;color:var(--soft)}.bad{color:var(--bad)}
+#toast{position:fixed;left:16px;right:16px;bottom:88px;margin:auto;max-width:440px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;text-align:center;z-index:9}
+</style></head><body>
+<header><p>Bonuri combustibil</p>
+<nav><button id="prev" aria-label="Luna anterioară">‹</button><h1 id="month"></h1><button id="next" aria-label="Luna următoare">›</button></nav>
+<div class="sum"><div><b id="lei">0,00</b><span>lei</span></div><div><b id="lit">0,00</b><span>litri</span></div><div><b id="cnt">0</b><span>bonuri</span></div></div></header>
+<main><p id="note" role="status">Se încarcă bonurile…</p><div id="list"></div>
+<div id="empty" hidden><svg viewBox="0 0 130 150" aria-hidden="true"><path fill="#00343a" opacity=".18" d="M34 18h76v122H34z"/><path fill="#fff" d="M26 8h76v122l-9.5-8-9.500 8-9.500-8-9.500 8-9.500-8-9.500 8-9.500-8-9.500 8z"/><path stroke="#00525c" stroke-width="5" d="M38 26h52M38 42h34M38 56h42M38 70h28"/><path stroke="#ff6a2b" stroke-width="9" d="M38 94h52"/></svg><h2>Niciun bon luna asta</h2><p>Pune bonul pe o masă închisă la culoare și apasă „Scanează bon”.</p></div></main>
+<footer><label class="btn main">Scanează bon<input id="cam" type="file" accept="image/*" capture="environment"></label><label class="btn quiet">Galerie<input id="gal" type="file" accept="image/*" multiple></label><button id="pdf" class="quiet">PDF</button></footer>
+
+<dialog id="crop" aria-label="Decupează bonul"><div id="stage"><canvas id="cv"></canvas><svg id="ov"></svg></div>
+<div class="in"><p class="msg">Trage colțurile pe marginile bonului.</p><div class="row"><button id="rot" class="quiet">Rotește</button><button id="full" class="quiet">Toată poza</button></div><div class="row"><button id="cropNo" class="quiet">Renunță</button><button id="cropOk" class="main">Continuă</button></div></div></dialog>
+
+<dialog id="edit" aria-labelledby="et"><form id="form" class="in"><h2 id="et">Datele bonului</h2><img id="shot" alt="Bonul scanat">
+<fieldset id="look"><legend>Aspect</legend><div class="seg"><label><input type="radio" name="look" value="scan" checked>Scanat</label><label><input type="radio" name="look" value="foto">Color</label></div></fieldset>
+<p id="emsg" class="msg" role="status" hidden></p>
+<label class="f">Data de pe bon<input id="fdate" type="date" required></label>
+<div class="two"><label class="f">Total (lei)<input id="flei" inputmode="decimal" autocomplete="off"></label><label class="f">Litri<input id="flit" inputmode="decimal" autocomplete="off"></label></div>
+<label class="f">Benzinărie<input id="fst" list="sts" autocomplete="off" maxlength="60"></label><datalist id="sts"></datalist>
+<div class="row"><button type="button" id="editNo" class="quiet">Renunță</button><button id="save" class="main">Salvează</button></div>
+<button type="button" id="del" class="bad" hidden>Șterge bonul</button></form></dialog>
+
+<dialog id="exp" aria-labelledby="xt"><div class="in"><h2 id="xt">Trimite luna ca PDF</h2><p id="xs" class="msg"></p>
+<fieldset><legend>Bonuri pe pagină</legend><div class="seg"><label><input type="radio" name="per" value="1">1</label><label><input type="radio" name="per" value="2" checked>2</label><label><input type="radio" name="per" value="4">4</label></div></fieldset>
+<label class="chk"><input id="tab" type="checkbox" checked>Prima pagină cu lista și totalul</label>
+<p id="xm" class="msg" role="status"></p>
+<button id="mk" class="main">Creează PDF-ul</button><button id="send" class="main" hidden>Trimite PDF-ul</button><button id="expNo" class="quiet">Înapoi</button>
+<p class="msg">Se deschide meniul iPhone-ului, unde alegi WhatsApp și persoana.</p></div></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="jspdf.umd.min.js" defer></script>
+<script>{
+const $=i=>document.getElementById(i),LUNI='Ianuarie Februarie Martie Aprilie Mai Iunie Iulie August Septembrie Octombrie Noiembrie Decembrie'.split(' ');
+const p2=n=>String(n).padStart(2,'0'),fmt=n=>(n||0).toLocaleString('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2});
+const today=()=>{const d=new Date;return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const mname=m=>LUNI[+m.slice(5)-1]+' '+m.slice(0,4),dfmt=d=>d.split('-').reverse().join('.');
+const num=s=>{s=String(s??'').replace(/[^\d.,]/g,'');if(!s)return null;const i=Math.max(s.lastIndexOf(','),s.lastIndexOf('.'));const n=i<0?+s:+(s.slice(0,i).replace(/[.,]/g,'')+'.'+s.slice(i+1));return isFinite(n)?n:null};
+let month=today().slice(0,7),rows=[],loaded=false,db,assets,queue=[],cur=null,src=null,pts=[],shotUrl;
+const blobs=new Map,urls=new Map;
+const url=r=>{if(blobs.has(r.asset)){if(!urls.has(r.asset))urls.set(r.asset,URL.createObjectURL(blobs.get(r.asset)));return urls.get(r.asset)}return '/_blob/'+encodeURIComponent(r.asset)};
+let tt;const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,4500)};
+const say=(e,s,bad)=>{e.hidden=!s;e.textContent=s;e.classList.toggle('bad',!!bad)};
+const inMonth=()=>rows.filter(r=>r.date.startsWith(month)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.created-b.created);
+const sum=(l,k)=>l.reduce((s,r)=>s+(r[k]||0),0);
+
+function draw(){
+  const l=inMonth();$('month').textContent=mname(month);
+  $('lei').textContent=fmt(sum(l,'lei'));$('lit').textContent=fmt(sum(l,'lit'));$('cnt').textContent=l.length;
+  $('pdf').disabled=!l.length;$('empty').hidden=!loaded||l.length>0;
+  $('list').replaceChildren(...l.map(r=>{
+    const b=document.createElement('button'),i=new Image;b.className='slip';blobOf(r).then(()=>i.src=url(r)).catch(()=>{});i.alt='';i.loading='lazy';
+    const add=(t,s)=>{const e=document.createElement(t);e.textContent=s;b.append(e)};b.append(i);
+    add('b',r.lei==null?'Fără sumă':fmt(r.lei)+' lei');add('span',dfmt(r.date)+(r.lit?' · '+fmt(r.lit)+' l':''));add('span',r.st||'Benzinărie necompletată');
+    b.onclick=()=>openEdit({...r});return b}));
+  $('sts').replaceChildren(...[...new Set(rows.map(r=>r.st).filter(Boolean))].map(s=>new Option(s,s)));
+}
+function move(n){const d=new Date(+month.slice(0,4),+month.slice(5)-1+n,1);month=d.getFullYear()+'-'+p2(d.getMonth()+1);draw()}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+
+/* fotografie si decupare */
+const loadImg=u=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=u});
+const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+for(const id of['cam','gal'])$(id).onchange=e=>{queue=[...e.target.files];e.target.value='';nextPhoto()};
+async function nextPhoto(){
+  const f=queue.shift();if(!f)return;
+  const u=URL.createObjectURL(f);
+  try{const i=await loadImg(u),k=Math.min(1,2400/Math.max(i.naturalWidth,i.naturalHeight));src=canvas(i.naturalWidth*k,i.naturalHeight*k);src.getContext('2d').drawImage(i,0,0,src.width,src.height)}
+  catch{toast('Poza nu a putut fi deschisă.');URL.revokeObjectURL(u);return nextPhoto()}
+  URL.revokeObjectURL(u);pts=detect();$('crop').showModal();stage();
+}
+const whole=(m=0)=>{const w=src.width,h=src.height,a=w*m,b=h*m;return[[a,b],[w-a,b],[w-a,h-b],[a,h-b]]};
+/* cel mai mare petic luminos = hartia; colturile lui sunt extremele pe diagonale */
+function detect(){
+  const k=220/Math.max(src.width,src.height),c=canvas(src.width*k,src.height*k),w=c.width,h=c.height,x=c.getContext('2d');x.filter='blur(1px)';x.drawImage(src,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,g=new Uint8Array(w*h),H=Array(256).fill(0);let tot=0;
+  for(let i=0;i<g.length;i++){g[i]=Math.min(d[4*i],d[4*i+1],d[4*i+2]);H[g[i]]++;tot+=g[i]}
+  let wb=0,sb=0,best=-1,th=128;for(let t=0;t<256;t++){wb+=H[t];sb+=t*H[t];const wf=g.length-wb;if(!wb||!wf)continue;const v=wb*wf*(sb/wb-(tot-sb)/wf)**2;if(v>best){best=v;th=t}}
+  const seen=new Uint8Array(g.length);let top=null;
+  for(let s=0;s<g.length;s++){if(seen[s]||g[s]<=th)continue;const st=[s];seen[s]=1;let n=0;const e=[[1e9],[-1e9],[-1e9],[1e9]];
+    while(st.length){const i=st.pop(),X=i%w,Y=(i-X)/w;n++;const a=X+Y,b=X-Y;if(a<e[0][0])e[0]=[a,X,Y];if(b>e[1][0])e[1]=[b,X,Y];if(a>e[2][0])e[2]=[a,X,Y];if(b<e[3][0])e[3]=[b,X,Y];
+      for(const j of[X&&i-1,X<w-1&&i+1,Y&&i-w,Y<h-1&&i+w])if(j&&!seen[j]&&g[j]>th){seen[j]=1;st.push(j)}}
+    if(!top||n>top.n)top={n,e}}
+  if(!top||top.n<g.length*.06||top.n>g.length*.93)return whole(.06);
+  const q=top.e.map(e=>[e[1]/k,e[2]/k]);let ar=0;q.forEach((p,i)=>{const r=q[(i+1)%4];ar+=p[0]*r[1]-r[0]*p[1]});
+  return Math.abs(ar)/2*k*k<top.n*.7?whole(.06):q;
+}
+let view={k:1,x:0,y:0};
+function stage(){
+  if(!src||!$('crop').open)return;const s=$('stage'),W=s.clientWidth,Hh=s.clientHeight,r=devicePixelRatio||1,c=$('cv');
+  const k=Math.min((W-48)/src.width,(Hh-48)/src.height);view={k,x:(W-src.width*k)/2,y:(Hh-src.height*k)/2};
+  c.width=W*r;c.height=Hh*r;const x=c.getContext('2d');x.scale(r,r);x.drawImage(src,view.x,view.y,src.width*k,src.height*k);overlay()}
+function overlay(){const q=pts.map(p=>[p[0]*view.k+view.x,p[1]*view.k+view.y]);$('ov').innerHTML='<polygon points="'+q.join(' ')+'"/>'+q.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="17"/>`).join('')}
+const sro=new ResizeObserver(stage);sro.observe($('stage'));
+let grab=null;const pos=e=>{const b=$('stage').getBoundingClientRect();return[(e.clientX-b.left-view.x)/view.k,(e.clientY-b.top-view.y)/view.k]};
+$('stage').onpointerdown=e=>{const p=pos(e);let bi=0,bd=1e9;pts.forEach((q,i)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;bi=i}});if(bd*view.k>70)return;grab={i:bi,dx:pts[bi][0]-p[0],dy:pts[bi][1]-p[1]};$('stage').setPointerCapture(e.pointerId)};
+$('stage').onpointermove=e=>{if(!grab)return;const p=pos(e);pts[grab.i]=[Math.min(src.width,Math.max(0,p[0]+grab.dx)),Math.min(src.height,Math.max(0,p[1]+grab.dy))];overlay()};
+$('stage').onpointerup=$('stage').onpointercancel=()=>grab=null;
+$('full').onclick=()=>{pts=whole();overlay()};
+$('rot').onclick=()=>{const o=src,c=canvas(o.height,o.width),x=c.getContext('2d');x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(o,0,0);const q=pts.map(p=>[o.height-p[1],p[0]]);src=c;pts=[q[3],q[0],q[1],q[2]];stage()};
+function warp(){
+  const q=pts,D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let w=Math.max(D(q[0],q[1]),D(q[3],q[2])),h=Math.max(D(q[0],q[3]),D(q[1],q[2]));const k=Math.min(1,2000/Math.max(w,h));
+  const out=canvas(w*k,h*k);w=out.width;h=out.height;
+  const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=q,sx=x0-x1+x2-x3,sy=y0-y1+y2-y3,a1=x1-x2,a2=x3-x2,b1=y1-y2,b2=y3-y2,den=a1*b2-a2*b1;
+  if(Math.abs(den)<1)return src;
+  const g=(sx*b2-a2*sy)/den,j=(a1*sy-sx*b1)/den,A=x1-x0+g*x1,B=x3-x0+j*x3,C=y1-y0+g*y1,E=y3-y0+j*y3;
+  const S=src.getContext('2d').getImageData(0,0,src.width,src.height).data,W=src.width,Hs=src.height,x=out.getContext('2d'),o=x.createImageData(w,h),O=o.data;
+  for(let v=0,n=0;v<h;v++)for(let u=0;u<w;u++,n+=4){const U=u/w,V=v/h,z=g*U+j*V+1,X=Math.min(W-1.001,Math.max(0,(A*U+B*V+x0)/z)),Y=Math.min(Hs-1.001,Math.max(0,(C*U+E*V+y0)/z)),i=X|0,m=Y|0,fx=X-i,fy=Y-m,p=(m*W+i)*4,r=W>i+1?4:0,d=Hs>m+1?W*4:0;
+    for(let c=0;c<3;c++)O[n+c]=(S[p+c]*(1-fx)+S[p+r+c]*fx)*(1-fy)+(S[p+d+c]*(1-fx)+S[p+d+r+c]*fx)*fy;O[n+3]=255}
+  x.putImageData(o,0,0);return out}
+/* imparte la lumina locala: umbrele dispar, hartia devine alba */
+function scan(c){
+  const w=c.width,h=c.height,o=canvas(w,h),x=o.getContext('2d');x.drawImage(c,0,0);const im=x.getImageData(0,0,w,h),d=im.data,I=new Float64Array((w+1)*(h+1)),g=new Float32Array(w*h),R=Math.max(12,Math.round(w/14));
+  for(let y=0;y<h;y++){let s=0;for(let u=0;u<w;u++){const i=y*w+u;g[i]=.3*d[4*i]+.59*d[4*i+1]+.11*d[4*i+2];s+=g[i];I[(y+1)*(w+1)+u+1]=I[y*(w+1)+u+1]+s}}
+  for(let y=0;y<h;y++)for(let u=0;u<w;u++){const a=Math.max(0,u-R),b=Math.min(w,u+R+1),t=Math.max(0,y-R),e=Math.min(h,y+R+1),m=(I[e*(w+1)+b]-I[t*(w+1)+b]-I[e*(w+1)+a]+I[t*(w+1)+a])/((b-a)*(e-t)),i=y*w+u,v=Math.min(255,Math.max(0,(g[i]/(m+1)-.5)*255/.42));d[4*i]=d[4*i+1]=d[4*i+2]=v}
+  x.putImageData(im,0,0);return o}
+const jpg=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('jpeg')),'image/jpeg',.82));
+$('cropNo').onclick=()=>$('crop').close();$('crop').addEventListener('close',()=>{if(!cur)nextPhoto()});
+$('cropOk').onclick=async()=>{const b=$('cropOk');b.disabled=true;b.textContent='Se prelucrează…';await new Promise(r=>setTimeout(r,30));
+  try{const c=warp(),foto=await jpg(c),sc=await jpg(scan(c));cur={fresh:true,foto,scan:sc,w:c.width,h:c.height,date:month===today().slice(0,7)?today():''};src=null;$('crop').close();openEdit(cur)}
+  catch{toast('Poza nu a putut fi prelucrată. Încearcă din nou.')}
+  b.disabled=false;b.textContent='Continuă'};
+
+/* formular */
+const look=()=>document.querySelector('[name=look]:checked').value;
+function show(){if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl=null;const c=cur;if(c.fresh)$('shot').src=shotUrl=URL.createObjectURL(c[look()]);else{$('shot').removeAttribute('src');blobOf(c).then(()=>{if(cur===c)$('shot').src=url(c)}).catch(()=>{})}}
+document.querySelectorAll('[name=look]').forEach(r=>r.onchange=show);
+function openEdit(r){cur=r;$('look').hidden=!r.fresh;$('del').hidden=!!r.fresh;$('del').textContent='Șterge bonul';$('save').disabled=false;say($('emsg'),'');
+  $('fdate').value=r.date||'';$('flei').value=r.lei==null?'':String(r.lei).replace('.',',');$('flit').value=r.lit==null?'':String(r.lit).replace('.',',');$('fst').value=r.st||'';show();$('edit').showModal();$('edit').scrollTop=0}
+$('editNo').onclick=()=>$('edit').close();
+$('edit').addEventListener('close',()=>{cur=null;nextPhoto()});
+async function blobOf(r){if(!blobs.has(r.asset)){const v=await store('img','readonly',o=>o.get(r.asset));if(!v)throw Error('lipsa');blobs.set(r.asset,new Blob([v],{type:'image/jpeg'}))}return blobs.get(r.asset)}
+$('form').onsubmit=async e=>{e.preventDefault();const c=cur,lei=num($('flei').value),lit=num($('flit').value);
+  if(!db||!assets)return say($('emsg'),'Telefonul nu permite salvarea. Închide navigarea privată și redeschide aplicația.',true);
+  $('save').disabled=true;say($('emsg'),'Se salvează…');
+  try{let asset=c.asset;if(c.fresh&&!asset){const b=c[look()];asset=c.asset=(await assets.upload(b)).id;blobs.set(asset,b)}
+    const id=c.id||(c.id=Date.now().toString(36)+Math.random().toString(36).slice(2,7)),row={date:$('fdate').value,lei,lit,st:$('fst').value.trim(),asset,w:c.w,h:c.h,created:c.created||Date.now()};
+    await db.doc('receipts/'+id).set(row);rows=rows.filter(r=>r.id!==id).concat({id,...row});month=row.date.slice(0,7);draw();$('edit').close();toast('Salvat la '+mname(month)+'.')}
+  catch(x){say($('emsg'),'Nu s-a salvat. Verifică spațiul liber de pe telefon și apasă din nou.',true);$('save').disabled=false}};
+$('del').onclick=async()=>{const b=$('del'),c=cur;if(b.textContent==='Șterge bonul'){b.textContent='Apasă din nou ca să ștergi definitiv';return}
+  try{await db.doc('receipts/'+c.id).delete();rows=rows.filter(r=>r.id!==c.id);draw();$('edit').close();toast('Bon șters.');assets?.delete(c.asset).catch(()=>{})}catch{say($('emsg'),'Bonul nu a putut fi șters.',true)}};
+
+/* PDF */
+const asc=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,' ');
+async function build(l,per,table){
+  const P=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),T=(s,x,y,z=10,o)=>{P.setFontSize(z);P.text(asc(s),x,y,o)};let first=true;const page=()=>{if(!first)P.addPage();first=false};
+  if(table){let y;const head=()=>{page();P.setFont('helvetica','bold');T('Bonuri combustibil - '+mname(month),15,22,18);y=36;['Nr.','Data','Benzinarie'].forEach((s,i)=>T(s,[15,27,55][i],y));T('Litri',155,y,10,{align:'right'});T('Total lei',195,y,10,{align:'right'});P.line(15,y+2,195,y+2);P.setFont('helvetica','normal');y+=9};head();
+    l.forEach((r,i)=>{if(y>275)head();T(i+1,15,y);T(dfmt(r.date),27,y);T((r.st||'-').slice(0,40),55,y);T(r.lit==null?'-':fmt(r.lit),155,y,10,{align:'right'});T(r.lei==null?'-':fmt(r.lei),195,y,10,{align:'right'});y+=8});
+    P.line(15,y-4,195,y-4);P.setFont('helvetica','bold');T('Total',15,y+3,12);T(fmt(sum(l,'lit')),155,y+3,12,{align:'right'});T(fmt(sum(l,'lei')),195,y+3,12,{align:'right'});P.setFont('helvetica','normal')}
+  const cols=per>1?2:1,rn=per>2?2:1,cw=(190-(cols-1)*8)/cols,ch=(277-(rn-1)*6)/rn;
+  for(let i=0;i<l.length;i++){say($('xm'),`Se pregătește bonul ${i+1} din ${l.length}…`);const s=i%per;if(!s)page();const r=l[i],x=10+(s%cols)*(cw+8),y=10+(s/cols|0)*(ch+6),k=Math.min(cw/r.w,(ch-9)/r.h),w=r.w*k,h=r.h*k;
+    P.addImage(new Uint8Array(await(await blobOf(r)).arrayBuffer()),'JPEG',x+(cw-w)/2,y,w,h);
+    T(`${i+1}. ${dfmt(r.date)}${r.lei==null?'':'  '+fmt(r.lei)+' lei'}`,x+cw/2,y+h+5,10,{align:'center'})}
+  return P.output('blob')}
+try{const v=localStorage.getItem('bonuri.per');if(v)document.querySelector(`[name=per][value="${+v}"]`).checked=true;$('tab').checked=localStorage.getItem('bonuri.tab')!=='0'}catch{}
+$('pdf').onclick=()=>{const l=inMonth(),no=l.filter(r=>r.lei==null).length;$('xs').textContent=`${mname(month)}: ${l.length===1?'un bon':l.length+' bonuri'}, ${fmt(sum(l,'lei'))} lei.`+(no?` ${no===1?'Un bon nu are':no+' bonuri nu au'} suma completată.`:'');say($('xm'),'');$('exp').showModal()};
+$('expNo').onclick=()=>$('exp').close();
+let file=null;const reset=()=>{file=null;$('send').hidden=true;$('mk').hidden=false;say($('xm'),'')};
+$('exp').addEventListener('change',reset);$('pdf').addEventListener('click',reset);
+$('mk').onclick=async()=>{const per=+document.querySelector('[name=per]:checked').value,tab=$('tab').checked;try{localStorage.setItem('bonuri.per',per);localStorage.setItem('bonuri.tab',tab?'1':'0')}catch{}
+  const fs=document.querySelectorAll('#exp input');fs.forEach(i=>i.disabled=true);$('mk').disabled=true;
+  try{file=new File([await build(inMonth(),per,tab)],'Bonuri-combustibil-'+month+'.pdf',{type:'application/pdf'});$('mk').hidden=true;$('send').hidden=false;say($('xm'),'PDF-ul este gata.')}
+  catch{say($('xm'),'PDF-ul nu a putut fi creat. Încearcă din nou.',true)}
+  fs.forEach(i=>i.disabled=false);$('mk').disabled=false};
+$('send').onclick=async()=>{
+  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')say($('xm'),'Meniul de partajare nu s-a deschis. Încearcă din nou.',true)}return}
+  const a=document.createElement('a'),u=URL.createObjectURL(file);a.href=u;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+
+/* pornire: totul sta in IndexedDB, pe telefon */
+let idb;const open=()=>idb||=new Promise((ok,no)=>{const q=indexedDB.open('bonuri',1);q.onupgradeneeded=()=>{q.result.createObjectStore('rows',{keyPath:'id'});q.result.createObjectStore('img')};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+async function store(n,mode,f){const d=await open();return new Promise((ok,no)=>{const t=d.transaction(n,mode),q=f(t.objectStore(n));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})}
+draw();
+(async()=>{
+  try{const all=await store('rows','readonly',o=>o.getAll());
+    db={doc:p=>{const id=p.split('/')[1];return{set:v=>store('rows','readwrite',o=>o.put({id,...v})),delete:()=>store('rows','readwrite',o=>o.delete(id))}}};
+    assets={upload:async b=>{const id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),v=await b.arrayBuffer();await store('img','readwrite',o=>o.put(v,id));return{id}},delete:id=>store('img','readwrite',o=>o.delete(id))};
+    rows=all;loaded=true;say($('note'),'');draw();navigator.storage?.persist?.().catch(()=>{});
+    if(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone)say($('note'),'Înainte să adaugi bonuri: apasă Partajează în Safari, apoi „Adaugă pe ecranul principal”, și folosește aplicația de acolo.')}
+  catch{say($('note'),'Bonurile nu pot fi citite. Închide navigarea privată și redeschide aplicația.',true)}
+  navigator.serviceWorker?.register('sw.js').catch(()=>{});
+})();
+}</script></body></html>
