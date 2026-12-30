@@ -65,14 +65,21 @@ function parseBon(text, azi) {
       const [d, l, a] = (m[1] ? [m[1], m[2], m[3]] : [m[6], m[5], m[4]]).map(cif), an = a < 100 ? 2000 + a : a, t = new Date(an, l - 1, d, 12);
       if (t.getMonth() !== l - 1 || t.getDate() !== d || t > lim || t < veche) continue;
       const scor = 2 * i / L.length + (/\bDATA\b/.test(s) ? 2 : 0) + (ora.test(s) ? 2 : ora.test(L[i + 1] || '') || ora.test(L[i - 1] || '') ? 1 : 0) - (lim - t > 150 * 864e5 ? 3 : 0) - (/VALABIL|EXPIR|AUTORIZ|PROMO/.test(s) ? 5 : 0);
-      zile.push({ scor, v: `${an}-${String(l).padStart(2, '0')}-${String(d).padStart(2, '0')}` });
+      zile.push({ scor, rand: i, v: `${an}-${String(l).padStart(2, '0')}-${String(d).padStart(2, '0')}` });
     }
   });
-  // codul "ID BF" contine data si ora: ...AAAALLZZHHMMSS + nr. Z + nr. bon
-  L.forEach((s, i) => { for (const m of s.replace(/(\d) (?=\d)/g, '$1').matchAll(/(?=(20\d\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])([01]\d|2[0-3])[0-5]\d[0-5]\d\d{4,8}(?!\d))/g)) {
-    const t = new Date(+m[1], m[2] - 1, +m[3], 12); if (t.getDate() !== +m[3] || t > lim || t < veche) continue;
-    zile.push({ scor: 2 + 2 * i / L.length - (lim - t > 150 * 864e5 ? 3 : 0), v: `${m[1]}-${m[2]}-${m[3]}` }) } });
-  out.zile = zile; out.bani = L.flatMap(bani);
+  const pune = (an, l, d, scor, dedus) => { const t = new Date(an, l - 1, d, 12); if (t.getMonth() !== l - 1 || t.getDate() !== d || t > lim || t < veche) return false;
+    zile.push({ scor: scor - (lim - t > 150 * 864e5 ? 3 : 0), dedus, v: `${an}-${String(l).padStart(2, '0')}-${String(d).padStart(2, '0')}` }); return true };
+  // pe randul DATA se accepta si liniute pierdute: 1912-2026
+  L.forEach((s, i) => { if (!/DATA/.test(s)) return; const m = s.replace(/.*?DATA/, '').match(/(?<!\d)([0-3]\d)[^\dA-Z]?([01]\d)[^\dA-Z]?(20\d\d)(?!\d)/); if (m && !zile.some(z => z.rand === i)) pune(+m[3], +m[2], +m[1], 3) });
+  /* Codul ID BF: seria casei (10 cifre), AAAALLZZHHMMSS, nr. Z (4), nr. bon (4). Anul e adesea sub stampila:
+     daca iese vechi sau ilizibil, se deduce cel mai recent an posibil. */
+  L.forEach((s, i) => { const m = s.replace(/(\d) (?=\d)/g, '$1').match(/(\d{0,4})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])([01]\d|2[0-3])[0-5]\d[0-5]\d\d{8}(?!\d)/); if (!m) return;
+    const l = +m[2], d = +m[3], an = /^20\d\d$/.test(m[1]) ? +m[1] : 0, t = an && new Date(an, l - 1, d, 12);
+    if (t && t <= lim && lim - t <= 150 * 864e5) return void pune(an, l, d, 3 + 2 * i / L.length);
+    const y = lim.getFullYear(); if (!pune(y, l, d, 2.5, true)) pune(y - 1, l, d, 2.5, true) });
+  out.zile = zile; out.bani = L.flatMap(bani); out.val = bun?.c ?? null;
+  out.alte = L.flatMap((s, i) => /SUB\s*T[O0]TA|\bCARD\b/.test(s) && !/AUTORIZ|TVA/.test(s) ? bani(s).slice(-1) : []);
   zile.sort((a, b) => b.scor - a.scor); if (zile.length) { out.date = zile[0].v; out.veche = lim - new Date(out.date + 'T12:00') > 150 * 864e5 }
 
   const tot = L.join('\n');
@@ -89,15 +96,17 @@ function parseBon(text, azi) {
 /* Pune cap la cap mai multe citiri ale aceluiasi bon: valorile confirmate si data votata castiga. */
 function combina(texte, azi) {
   const p = texte.map(t => parseBon(t, azi)), u = texte.length > 1 ? parseBon(texte.join('\n'), azi) : p[0], tot = [...p, u];
-  const calc = p.filter(x => x.calculat), l = tot.find(x => x.proba) || calc.find((x, i) => calc.some((y, j) => j !== i && y.lit === x.lit)) || p.find(x => x.lit != null && !x.calculat), out = { lit: l?.lit ?? null, proba: !!l?.proba, calculat: !!l?.calculat };
+  const calc = p.filter(x => x.calculat), l = tot.find(x => x.proba) || calc.find((x, i) => calc.some((y, j) => j !== i && y.lit === x.lit)) || p.find(x => x.lit != null && !x.calculat), out = { lit: l?.lit ?? null, proba: !!l?.proba || p.filter(x => !x.calculat && x.lit != null && x.lit === l?.lit).length > 1, calculat: !!l?.calculat };
   const voturi = (lista) => { const m = new Map; for (const [v, s] of lista) m.set(v, (m.get(v) || 0) + s); return [...m].sort((a, b) => b[1] - a[1]) };
-  // totalul apare de mai multe ori pe bon (subtotal, total, card): o cifra citita gresit pierde la vot
-  const deCate = v => p.reduce((s, x) => s + x.bani.filter(b => b === v).length, 0);
-  out.lei = voturi(p.filter(x => x.lei != null).map(x => [x.lei, 1]).concat([...new Set(p.map(x => x.lei).filter(x => x != null))].map(v => [v, deCate(v) * .5])))[0]?.[0] ?? u.lei;
+  /* Totalul apare de mai multe ori pe bon (valoare, subtotal, total, card): o cifra citita gresit pierde la vot.
+     Nu poate fi mai mic decat valoarea carburantului, decat daca bonul are o reducere. */
+  const deCate = v => p.reduce((s, x) => s + x.bani.filter(b => b === v).length, 0), min = tot.find(x => x.val)?.val ?? 0, red = /REDUCER|DISCOUNT/i.test(texte.join(' '));
+  const cand = p.flatMap(x => [[x.lei, 1], [x.val, .1], ...x.alte.map(v => [v, .5])]).filter(([v]) => v != null && v > 0 && (red || v >= min - .05));
+  out.lei = voturi(cand.concat([...new Set(cand.map(x => x[0]))].map(v => [v, deCate(v) * .5])))[0]?.[0] ?? (min || null);
   out.leiSigur = out.lei != null && deCate(out.lei) > 1;
   out.st = voturi(p.filter(x => x.st).map(x => [x.st, 1]))[0]?.[0] ?? null;
   const z = voturi(p.flatMap(x => x.zile.map(q => [q.v, q.scor])));
-  out.date = z[0]?.[0] ?? null; out.dataSigura = p.reduce((s, x) => s + x.zile.filter(q => q.v === out.date).length, 0) > 1; out.dubiu = z.length > 1 && z[1][1] > z[0][1] * .5;
+  out.date = z[0]?.[0] ?? null; out.dataSigura = p.reduce((s, x) => s + x.zile.filter(q => q.v === out.date).length, 0) > 1; out.dubiu = z.length > 1 && z[1][1] > z[0][1] * .5 || !!z.length && p.every(x => x.zile.every(q => q.v !== out.date || q.dedus));
   out.veche = !!out.date && new Date(azi + 'T12:00') - new Date(out.date + 'T12:00') > 150 * 864e5;
   return out;
 }

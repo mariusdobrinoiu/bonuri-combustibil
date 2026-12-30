@@ -58,5 +58,17 @@ function refaRanduri(c, prag) {
       const g = d[4 * j]; if (g < D[z]) D[z] = D[z + 1] = D[z + 2] = g;
     }
   }
+  // literele lipite de stampila: din petele mari se pastreaza doar fasia randului
+  for (const b of buc) {
+    if (al.has(b.id) || b.h < H * .7 && b.w < H * 1.3) continue;
+    R.forEach((r, i) => {
+      const s0 = r[0].x0, s1 = r[r.length - 1].x1; if (b.x1 < s0 || b.x0 > s1) return;
+      for (let u = Math.max(s0, b.x0); u <= Math.min(s1, b.x1); u++) {
+        let q = r[0], e = 1e9; for (const o of r) { const z = u < o.x0 ? o.x0 - u : u > o.x1 ? u - o.x1 : 0; if (z < e) { e = z; q = o } }
+        const m = Math.round(q.Y + q.m * (u - q.X)), hb = Math.round(q.h * .56);
+        for (let v = Math.max(0, m - hb); v <= Math.min(h - 1, m + hb); v++) { const j = v * w + u; if (et[j] !== b.id) continue; const Y = Math.round(top[i] + v - m), z = 4 * (Y * o.width + u + P); if (Y >= 0 && Y < o.height && d[4 * j] < D[z]) D[z] = D[z + 1] = D[z + 2] = d[4 * j] }
+      }
+    });
+  }
   x.putImageData(I, 0, 0); return o;
 }

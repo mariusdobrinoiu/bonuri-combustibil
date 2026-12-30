@@ -28,6 +28,13 @@ r = combina([rp('35.3504 L X 8.99= 317.80 A', 'DATA: 17-12-2026 ORA: 10:20:30', 
 assert.deepStrictEqual([r.lit, r.lei, r.date, r.proba, r.dubiu, r.veche], [35.3504, 317.8, '2026-12-17', true, false, false]);
 r = combina([rp('35.3504 L X 8-99= 3I7.8p A', 'DATA: 1#-#2-2#26', '111111111120261217102030' + '00010002')], '2026-12-30');
 assert.deepStrictEqual([r.lit, r.lei, r.date], [35.3504, 317.8, '2026-12-17']);
+r = combina(['TOTAL LEI 311.60', 'TOTAL LEI 37.80', 'TOTAL LEI 1.80'].map(t => rp('35.3504 L X 8.99= 317.80 A', '', '').replace(/TOTAL LEI  317.80/, t)), '2026-12-30');
+assert.deepStrictEqual([r.lei, r.leiSigur], [317.8, true]);
+r = combina(['LUKOIL\n40,00 L X 7,50\nMOTORINA 300,00\nCAFEA 12,50\nSUBTOTAL 312,50\nTOTAL 312,50\nNUMERAR 350,00\nREST 37,50'], '2026-12-30'); assert.deepStrictEqual([r.lei, r.lit], [312.5, 40]);
+r = combina(['LUKOIL\n40,00 L X 7,50\nMOTORINA 300,00\nREDUCERE -10,00\nTOTAL 290,00\nCARD 290,00'], '2026-12-30'); assert.strictEqual(r.lei, 290);
+for (const [d, id, e, dub] of [['DATA: 1712-2026 IRA', '#1 2 25121710203000010002', '2026-12-17', false], ['DATA: 1#+3#26', '12025121710203000010002', '2026-12-17', true], ['DATA: 17-12-2026', '', '2026-12-17', false]]) {
+  r = combina([rp('35.3504 L X 8.99= 317.80 A', d, id)], '2026-12-30'); assert.deepStrictEqual([d, r.date, r.dubiu], [d, e, dub]) }
+assert.strictEqual(combina([rp('35.3504 L X 8.99= 317.80 A', '', '111111111120251220102030' + '00010002')], '2026-01-05').date, '2025-12-20');
 r = combina([rp('5.3504 L X 8.99= 317.80', '', ''), rp('35.3504 L X 8.99= 317.80', '17-12-2026 10:20', '')], '2026-12-30');
 assert.deepStrictEqual([r.lit, r.proba, r.date], [35.3504, true, '2026-12-17']);
 console.log('toate testele au trecut');
